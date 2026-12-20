@@ -1,0 +1,14 @@
+{
+  "id": "country-atlas",
+  "title": "בניית מדינה",
+  "description": "אטלס לבניית מדינה – בוחרים מוסדות שכבה אחר שכבה ורואים את הפשרות, הנעילות והמבויים הסתומים",
+  "tags": [
+    "civics",
+    "government",
+    "atlas"
+  ],
+  "version": "4.11.0",
+  "updated": "2026-12-20T18:10:38.291Z",
+  "lang": "he",
+  "entry": "index.html"
+}
