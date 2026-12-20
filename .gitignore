@@ -8,3 +8,7 @@ node_modules/
 .vscode/
 *.tmp
 *~
+
+# Hub build output (generated at deploy time)
+artifacts.json
+_site/
