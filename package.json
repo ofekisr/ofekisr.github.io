@@ -7,6 +7,8 @@
   },
   "scripts": {
     "aggregate": "node scripts/aggregate.ts",
+    "stage": "node scripts/stage.ts",
+    "check-artifact": "node scripts/check-artifact.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsc --noEmit && vitest run"
   },

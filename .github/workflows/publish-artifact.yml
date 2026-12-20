@@ -1,0 +1,164 @@
+name: Publish artifact to hub
+
+on:
+  workflow_call:
+    inputs:
+      id:
+        description: Kebab-case artifact id; becomes the folder name in the hub
+        type: string
+        required: true
+      title:
+        type: string
+        required: true
+      description:
+        type: string
+        required: true
+      tags:
+        description: Comma-separated kebab-case tags
+        type: string
+        default: ""
+      version:
+        type: string
+        required: true
+      lang:
+        description: he or en
+        type: string
+        default: he
+      entry:
+        type: string
+        default: index.html
+      output-dir:
+        description: Folder with the built site, relative to the repo root; never "."
+        type: string
+        required: true
+      build-command:
+        description: Leave empty for repos that commit plain HTML
+        type: string
+        default: ""
+      node-version:
+        type: string
+        default: "22"
+      hub-repository:
+        type: string
+        default: ofekisr/ofekisr.github.io
+    secrets:
+      pages_token:
+        description: Fine-grained PAT, Contents read/write on the hub repo only
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ inputs.id }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      ARTIFACT_ID: ${{ inputs.id }}
+      OUTPUT_DIR: ${{ inputs.output-dir }}
+    steps:
+      - name: Set staging path
+        run: echo "STAGE_ROOT=$RUNNER_TEMP/publish" >> "$GITHUB_ENV"
+
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Checkout hub (for the meta.json schema)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.hub-repository }}
+          path: .hub
+          sparse-checkout: |
+            scripts
+            package.json
+            package-lock.json
+            tsconfig.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Build
+        if: inputs.build-command != ''
+        env:
+          BUILD_COMMAND: ${{ inputs.build-command }}
+        run: bash -euo pipefail -c "$BUILD_COMMAND"
+
+      - name: Reject unsafe output-dir
+        run: |
+          case "$OUTPUT_DIR" in
+            ""|"."|"./"|/*|*..*) echo "::error::output-dir must be a subfolder, got '$OUTPUT_DIR'"; exit 1 ;;
+          esac
+          test -d "$OUTPUT_DIR" || { echo "::error::output-dir '$OUTPUT_DIR' does not exist"; exit 1; }
+
+      - name: Stage output
+        run: |
+          mkdir -p "$STAGE_ROOT/$ARTIFACT_ID"
+          cp -R "$OUTPUT_DIR/." "$STAGE_ROOT/$ARTIFACT_ID/"
+          rm -rf "$STAGE_ROOT/$ARTIFACT_ID/.git"
+
+      - name: Fail on source maps or env files
+        run: |
+          leaks="$(find "$STAGE_ROOT/$ARTIFACT_ID" \( -name '*.map' -o -name '.env*' \) -print)"
+          if [ -n "$leaks" ]; then
+            echo "::error::Refusing to publish private files:"
+            echo "$leaks"
+            exit 1
+          fi
+
+      - name: Write meta.json
+        env:
+          META_TITLE: ${{ inputs.title }}
+          META_DESCRIPTION: ${{ inputs.description }}
+          META_TAGS: ${{ inputs.tags }}
+          META_VERSION: ${{ inputs.version }}
+          META_LANG: ${{ inputs.lang }}
+          META_ENTRY: ${{ inputs.entry }}
+        run: |
+          node -e '
+            const env = process.env;
+            const tags = env.META_TAGS.split(",").map((tag) => tag.trim()).filter(Boolean);
+            const meta = {
+              id: env.ARTIFACT_ID, title: env.META_TITLE, description: env.META_DESCRIPTION, tags,
+              version: env.META_VERSION, updated: new Date().toISOString(), lang: env.META_LANG, entry: env.META_ENTRY,
+            };
+            require("node:fs").writeFileSync(`${env.STAGE_ROOT}/${env.ARTIFACT_ID}/meta.json`, JSON.stringify(meta, null, 2) + "\n");
+          '
+          cat "$STAGE_ROOT/$ARTIFACT_ID/meta.json"
+
+      - name: Use Node 22 for validation
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate against hub schema
+        working-directory: .hub
+        run: |
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          node scripts/check-artifact.ts "$STAGE_ROOT" "$ARTIFACT_ID"
+
+      - name: Push to hub
+        id: push
+        continue-on-error: true
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ secrets.pages_token }}
+          external_repository: ${{ inputs.hub-repository }}
+          publish_branch: main
+          publish_dir: ${{ env.STAGE_ROOT }}/${{ inputs.id }}
+          destination_dir: ${{ inputs.id }}
+          full_commit_message: "publish(${{ inputs.id }}): ${{ inputs.version }}"
+
+      - name: Retry push (another repo pushed at the same time)
+        if: steps.push.outcome == 'failure'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ secrets.pages_token }}
+          external_repository: ${{ inputs.hub-repository }}
+          publish_branch: main
+          publish_dir: ${{ env.STAGE_ROOT }}/${{ inputs.id }}
+          destination_dir: ${{ inputs.id }}
+          full_commit_message: "publish(${{ inputs.id }}): ${{ inputs.version }}"

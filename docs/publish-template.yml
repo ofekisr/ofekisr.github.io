@@ -1,0 +1,26 @@
+# Copy to <private-repo>/.github/workflows/publish.yml and edit the `with:` block.
+# Requires the PAGES_TOKEN secret in the private repo (see README: Onboard a private repo).
+name: Publish to hub
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    uses: ofekisr/ofekisr.github.io/.github/workflows/publish-artifact.yml@v1
+    with:
+      id: my-artifact
+      title: שם התוצר
+      description: תיאור קצר של התוצר
+      tags: model,finance
+      version: 1.0.0
+      lang: he
+      output-dir: dist
+      build-command: npm ci && npm run build
+    secrets:
+      pages_token: ${{ secrets.PAGES_TOKEN }}
