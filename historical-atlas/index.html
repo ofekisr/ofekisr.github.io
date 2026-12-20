@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>אטלס היסטורי: אירופה, המזרח התיכון ואמריקה</title>
+<meta name="claude:search" content="מפה היסטורית אינטראקטיבית בעברית של המזרח התיכון, מ־1000 לפנה״ס עד 2010, עם מחוון שנים ולחיצה על ישויות. יש בה מתג מצבים להשוואה: מפה רגילה, עדשה מגדילה על ארץ ישראל, מפה מוקטנת בפינה, תוויות מורחבות, ומגירה של תחנות מציר זמן פוליטי. אטלס בסגנון קלף, דומה ל־GeaCron. Historical atlas, A/B view modes, fisheye lens map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/header.css">
+<link rel="stylesheet" href="css/map.css">
+<link rel="stylesheet" href="css/labels.css">
+<link rel="stylesheet" href="css/jews.css">
+<link rel="stylesheet" href="css/panels.css">
+<link rel="stylesheet" href="css/timebar.css">
+<link rel="stylesheet" href="css/drawer.css">
+<link rel="stylesheet" href="css/mobile.css">
+<link rel="stylesheet" href="css/landscape.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
+<script type="module" src="js/app/atlas.js"></script>
+</head>
+<body>
+<div class="app">
+<header>
+<div class="title-row">
+<h1>אטלס היסטורי: אירופה, המזרח התיכון ואמריקה</h1>
+<nav class="layers-nav" id="overlays" aria-label="שכבות"></nav>
+<button type="button" class="settings-toggle" id="settingsToggle" aria-expanded="false" aria-controls="settings">⚙ תצוגה</button>
+<button type="button" class="settings-toggle" id="infoToggle" aria-expanded="false" aria-controls="mapInfo">ⓘ מידע</button>
+<div class="year-big" id="yearBig"><span id="yearMain"></span><small id="yearNote"></small></div>
+</div>
+<div class="settings" id="settings" hidden>
+<div class="mode-row">
+<span class="row-label">מצב תצוגה</span>
+<nav class="modes" id="modes" aria-label="מצב תצוגה"></nav>
+<p class="mode-desc" id="modeDesc"></p>
+</div>
+<div class="mode-row">
+<span class="row-label">אזור</span>
+<nav class="regions" id="regions" aria-label="בחירת אזור"></nav>
+</div>
+<div class="mode-row">
+<span class="row-label">מקור גבולות</span>
+<nav class="layers-nav" id="sources" aria-label="מקור נתוני הגבולות"></nav>
+</div>
+<div class="mode-row">
+<span class="row-label">שכבת תקופות ואירועים</span>
+<div class="event-filters" id="eventFilters"></div>
+</div>
+</div>
+</header>
+<main class="body">
+<div class="stage" id="stage">
+<svg id="map" role="img" aria-label="מפת גבולות היסטוריים"></svg>
+<div class="loading" id="loading">טוען נתונים…</div>
+<div class="card" id="card" aria-live="polite">
+<button id="closeCard" aria-label="סגירה">×</button>
+<h2 id="cardTitle"></h2>
+<div class="en" id="cardEn"></div>
+<div class="sub" id="cardSub"></div>
+<div class="spheres" id="cardSpheres"></div>
+<p class="summary" id="cardSummary"></p>
+<div class="years" id="cardYears"></div>
+</div>
+<section class="map-info" id="mapInfo" aria-label="מידע על המפה הנוכחית" hidden>
+<button type="button" aria-label="סגירה">×</button>
+<h2>המפה הנוכחית</h2>
+<table><tbody></tbody></table>
+<p class="map-info-note" hidden>בתוך העדשה ההגדלה שונה. המספרים נכונים מחוץ לה.</p>
+</section>
+<div class="lens-badge" id="lensBadge"></div>
+<div class="jews-legend" id="jewsLegend"><span class="groups"></span><span class="sizes" aria-label="גודל העיגול לפי מספר היהודים"></span><span class="ended"></span><span class="yishuv"></span></div>
+<div class="inset" id="inset"></div>
+<div class="zoom">
+<button id="zoomIn" aria-label="התקרבות">+</button>
+<button id="zoomOut" aria-label="התרחקות">−</button>
+</div>
+</div>
+<aside class="drawer" id="drawer" aria-label="תחנות מציר הזמן"></aside>
+</main>
+<footer>
+<div class="timeline">
+<button id="next" aria-label="שנה הבאה">‹</button>
+<input type="range" id="slider" min="0" step="1" aria-label="בחירת שנה">
+<button id="prev" aria-label="שנה קודמת">›</button>
+<button type="button" class="era-toggle" id="eraToggle" aria-pressed="false" title="מעבר בין שנים בודדות לתקופות">תקופות</button>
+</div>
+<div class="ticks" id="ticks"></div>
+<div class="period-row" id="periodRow"></div>
+<div class="source">נתוני גבולות: <span id="credit"></span> · יבשה: Natural Earth · הגבולות משוערים, בעיקר בעת העתיקה.</div>
+</footer>
+</div>
+</body>
+</html>

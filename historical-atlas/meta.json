@@ -1,0 +1,15 @@
+{
+  "id": "historical-atlas",
+  "title": "אטלס היסטורי",
+  "description": "מפה היסטורית אינטראקטיבית בעברית של אירופה, המזרח התיכון ואמריקה, מהעת העתיקה ועד ימינו, עם שכבת קהילות יהודיות",
+  "tags": [
+    "history",
+    "atlas",
+    "maps",
+    "jewish-history"
+  ],
+  "version": "1.0.0",
+  "updated": "2026-12-20T18:26:39.932Z",
+  "lang": "he",
+  "entry": "index.html"
+}
