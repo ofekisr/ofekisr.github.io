@@ -143,7 +143,7 @@ jobs:
       - name: Push to hub
         id: push
         continue-on-error: true
-        uses: peaceiris/actions-gh-pages@v4
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         with:
           personal_token: ${{ secrets.pages_token }}
           external_repository: ${{ inputs.hub-repository }}
@@ -154,7 +154,7 @@ jobs:
 
       - name: Retry push (another repo pushed at the same time)
         if: steps.push.outcome == 'failure'
-        uses: peaceiris/actions-gh-pages@v4
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         with:
           personal_token: ${{ secrets.pages_token }}
           external_repository: ${{ inputs.hub-repository }}
