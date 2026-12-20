@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="קטלוג ציבורי של מודלים, אטלסים ומסמכים" />
+    <title>קטלוג התוצרים</title>
+    <link rel="stylesheet" href="./assets/styles.css" />
+    <script type="module" src="./assets/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#results">דלג לתוצאות</a>
+
+    <header class="site-header">
+      <h1>קטלוג התוצרים</h1>
+      <p class="lede">מודלים, אטלסים ומסמכים במקום אחד</p>
+    </header>
+
+    <main>
+      <section class="controls" aria-label="סינון תוצרים">
+        <div class="search-field">
+          <label for="search">חיפוש</label>
+          <input id="search" type="search" placeholder="שם, תיאור או תגית" autocomplete="off" />
+        </div>
+        <fieldset class="tag-filter">
+          <legend>סינון לפי תגית</legend>
+          <div id="tag-list" class="tag-list"></div>
+        </fieldset>
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite">טוען…</p>
+      <ul id="results" class="cards" tabindex="-1" aria-label="תוצרים"></ul>
+    </main>
+
+    <template id="card-template">
+      <li class="card">
+        <article class="card-body">
+          <h2 class="card-title"><a class="card-link"></a></h2>
+          <p class="card-description"></p>
+          <ul class="card-tags"></ul>
+          <p class="card-meta">
+            <span class="card-version-label"></span>
+            <span class="card-version" dir="ltr"></span>
+            <span aria-hidden="true">·</span>
+            <span class="card-updated-label"></span>
+            <time class="card-updated" dir="ltr"></time>
+          </p>
+        </article>
+      </li>
+    </template>
+  </body>
+</html>
