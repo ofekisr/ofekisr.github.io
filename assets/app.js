@@ -5,7 +5,11 @@
  * @typedef {{ artifact: Artifact, element: HTMLLIElement }} RenderedCard
  */
 
+import { attachPreview } from "./preview.js";
+
 const ARTIFACTS_URL = "./artifacts.json";
+const SEARCH_MIN_ARTIFACTS = 10;
+const TAG_FILTER_MIN_ARTIFACTS = 7;
 const ISO_DATE_LENGTH = 10;
 const CENTURY_DIGITS = 2;
 
@@ -40,6 +44,18 @@ function requireElement(root, selector, type) {
 export function formatDate(iso) {
   const [year = "", month = "", day = ""] = iso.slice(0, ISO_DATE_LENGTH).split("-");
   return `${day}-${month}-${year.slice(CENTURY_DIGITS)}`;
+}
+
+/**
+ * @param {number} artifactCount
+ * @param {number} tagCount
+ * @returns {{ isSearchVisible: boolean, isTagFilterVisible: boolean }}
+ */
+export function controlVisibility(artifactCount, tagCount) {
+  return {
+    isSearchVisible: artifactCount >= SEARCH_MIN_ARTIFACTS,
+    isTagFilterVisible: artifactCount >= TAG_FILTER_MIN_ARTIFACTS && tagCount > 0,
+  };
 }
 
 /** @param {Artifact} artifact @returns {string} */
@@ -153,8 +169,18 @@ function mountCatalog(artifacts) {
   /** @type {FilterState} */
   const state = { query: "", selectedTags: new Set() };
   const refresh = () => updateStatus(status, applyFilters(cards, state), cards.length);
-  bindControls(collectTags(artifacts), state, refresh);
+  const tags = collectTags(artifacts);
+  revealControls(controlVisibility(artifacts.length, tags.length));
+  bindControls(tags, state, refresh);
+  attachPreview(cards.map(({ artifact, element }) => ({ element, href: entryHref(artifact), title: artifact.title })));
   refresh();
+}
+
+/** @param {ReturnType<typeof controlVisibility>} visibility */
+function revealControls({ isSearchVisible, isTagFilterVisible }) {
+  requireElement(document, ".search-field", HTMLDivElement).hidden = !isSearchVisible;
+  requireElement(document, ".tag-filter", HTMLFieldSetElement).hidden = !isTagFilterVisible;
+  requireElement(document, ".controls", HTMLElement).hidden = !isSearchVisible && !isTagFilterVisible;
 }
 
 /** @param {readonly string[]} tags @param {FilterState} state @param {() => void} refresh */
