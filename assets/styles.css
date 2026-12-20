@@ -10,6 +10,8 @@
   --radius: 12px;
   --gap: 1rem;
   --max-width: 72rem;
+  --hero-opacity: 0.35;
+  --hero-filter: saturate(0.8);
   --font: system-ui, -apple-system, "Segoe UI", "Arial Hebrew", Arial, sans-serif;
 }
 
@@ -23,6 +25,8 @@
     --accent: #6fd3c7;
     --on-accent: #0b1f1d;
     --focus: #6fd3c7;
+    --hero-opacity: 0.22;
+    --hero-filter: saturate(0.7) brightness(0.8);
   }
 }
 
@@ -34,6 +38,7 @@
 
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -68,13 +73,33 @@ main {
 }
 
 .site-header {
-  padding-block: 2.5rem 1rem;
+  position: relative;
+  isolation: isolate;
+  padding-block: 4rem 2.5rem;
+}
+
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: calc(50% - 50vw);
+  z-index: -1;
+  background: url("./hero-map.webp") center 45% / cover no-repeat;
+  opacity: var(--hero-opacity);
+  filter: var(--hero-filter);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  pointer-events: none;
 }
 
 h1 {
   margin: 0;
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   line-height: 1.2;
+}
+
+.title-separator {
+  color: var(--muted);
+  font-weight: 400;
 }
 
 .lede {
@@ -237,6 +262,33 @@ input[type="search"] {
 .preview-frame {
   border: 0;
   transform-origin: top left;
+}
+
+.site-footer {
+  max-width: var(--max-width);
+  margin-inline: auto;
+  padding: 1.5rem var(--gap) 2.5rem;
+  border-block-start: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.site-footer a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 [hidden] {

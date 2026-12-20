@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="קטלוג ציבורי של מודלים, אטלסים ומסמכים" />
-    <title>קטלוג התוצרים</title>
+    <meta name="description" content="אטלסים, מפות וצירי זמן אינטראקטיביים מאת אופק ישראל" />
+    <title>אופק ישראל | אטלסים אינטראקטיביים</title>
     <link rel="stylesheet" href="./assets/styles.css" />
     <script type="module" src="./assets/app.js"></script>
   </head>
@@ -13,8 +13,8 @@
     <a class="skip-link" href="#results">דלג לתוצאות</a>
 
     <header class="site-header">
-      <h1>קטלוג התוצרים</h1>
-      <p class="lede">מודלים, אטלסים ומסמכים במקום אחד</p>
+      <h1>אופק ישראל <span class="title-separator" aria-hidden="true">|</span> אטלסים אינטראקטיביים</h1>
+      <p class="lede">מפות, ציר זמן ואטלסים להפעלה ישירות בדפדפן. בחרו כרטיס כדי להתחיל.</p>
     </header>
 
     <main>
@@ -32,6 +32,13 @@
       <p id="status" class="status" role="status" aria-live="polite">טוען…</p>
       <ul id="results" class="cards" tabindex="-1" aria-label="תוצרים"></ul>
     </main>
+
+    <footer class="site-footer">
+      <p>
+        מאת
+        <a href="https://github.com/ofekisr" target="_blank" rel="noopener">אופק ישראל<span class="visually-hidden"> (נפתח בלשונית חדשה)</span></a>
+      </p>
+    </footer>
 
     <template id="card-template">
       <li class="card">
