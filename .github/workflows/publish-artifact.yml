@@ -81,6 +81,15 @@ jobs:
           esac
           test -d "$OUTPUT_DIR" || { echo "::error::output-dir '$OUTPUT_DIR' does not exist"; exit 1; }
 
+      - name: Fail on symlinks, source maps, env files or VCS metadata
+        run: |
+          blocked="$(find "$OUTPUT_DIR" \( -type l -o -name '*.map' -o -name '.env*' -o -name '.git' \) -print)"
+          if [ -n "$blocked" ]; then
+            echo "::error::Refusing to upload private or unsafe files:"
+            echo "$blocked"
+            exit 1
+          fi
+
       - name: Hand off built output
         uses: actions/upload-artifact@v4
         with:
