@@ -27,6 +27,14 @@ on:
       entry:
         type: string
         default: index.html
+      highlights:
+        description: Card bullets, one per line (1-4 lines, up to 80 chars each); empty shows the description
+        type: string
+        default: ""
+      preview:
+        description: Preview screenshot path inside output-dir (webp/png/jpg/avif); empty falls back to a live preview
+        type: string
+        default: ""
       output-dir:
         description: Folder with the built site, relative to the repo root; never "."
         type: string
@@ -134,6 +142,8 @@ jobs:
           META_VERSION: ${{ inputs.version }}
           META_LANG: ${{ inputs.lang }}
           META_ENTRY: ${{ inputs.entry }}
+          META_HIGHLIGHTS: ${{ inputs.highlights }}
+          META_PREVIEW: ${{ inputs.preview }}
         run: |
           node -e '
             const env = process.env;
@@ -142,6 +152,9 @@ jobs:
               id: env.ARTIFACT_ID, title: env.META_TITLE, description: env.META_DESCRIPTION, tags,
               version: env.META_VERSION, updated: new Date().toISOString(), lang: env.META_LANG, entry: env.META_ENTRY,
             };
+            const highlights = env.META_HIGHLIGHTS.split("\n").map((line) => line.trim()).filter(Boolean);
+            if (highlights.length > 0) meta.highlights = highlights;
+            if (env.META_PREVIEW.trim() !== "") meta.preview = env.META_PREVIEW.trim();
             require("node:fs").writeFileSync(`${env.STAGE_ROOT}/${env.ARTIFACT_ID}/meta.json`, JSON.stringify(meta, null, 2) + "\n");
           '
           cat "$STAGE_ROOT/$ARTIFACT_ID/meta.json"

@@ -233,6 +233,18 @@ input[type="search"] {
   flex-grow: 1;
 }
 
+.card-highlights {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+  flex-grow: 1;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.card-highlights li::marker {
+  color: var(--accent);
+}
+
 .card-tags li {
   font-size: 0.85rem;
   padding: 0.1rem 0.6rem;
@@ -257,6 +269,14 @@ input[type="search"] {
   border-radius: var(--radius);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
   pointer-events: none;
+}
+
+.preview-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
 }
 
 .preview-frame {

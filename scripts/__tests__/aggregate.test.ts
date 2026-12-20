@@ -122,3 +122,30 @@ describe("aggregate: empty repo", () => {
     expect(output).toEqual({ generatedAt: "2026-12-20T10:00:00.000Z", artifacts: [], warnings: [] });
   });
 });
+
+describe("aggregate: highlights and preview", () => {
+  it("keeps trimmed highlights and an existing preview image", async () => {
+    const meta = validMeta("atlas", { highlights: [" one ", "two"], preview: "preview.webp" });
+    await writeArtifactDir(root, "atlas", meta, ["index.html", "preview.webp"]);
+    const [artifact] = (await aggregate(root, NOW)).artifacts;
+    expect(artifact).toMatchObject({ highlights: ["one", "two"], preview: "preview.webp" });
+  });
+
+  it.each([
+    ["too many highlights", { highlights: ["a", "b", "c", "d", "e"] }],
+    ["empty highlights", { highlights: [] }],
+    ["over-long highlight", { highlights: ["x".repeat(81)] }],
+    ["non-image preview", { preview: "index.html" }],
+    ["escaping preview", { preview: "../other/preview.webp" }],
+  ])("skips %s with a warning", async (_label, overrides) => {
+    await writeArtifactDir(root, "atlas", validMeta("atlas", overrides));
+    const output = await aggregate(root, NOW);
+    expect(output.artifacts).toEqual([]);
+    expect(output.warnings[0]?.reason).toContain("invalid meta.json");
+  });
+
+  it("skips an artifact whose preview file is missing", async () => {
+    await writeArtifactDir(root, "atlas", validMeta("atlas", { preview: "preview.webp" }));
+    expect((await aggregate(root, NOW)).warnings).toEqual([{ dir: "atlas", reason: "preview not found: preview.webp" }]);
+  });
+});

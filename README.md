@@ -40,6 +40,8 @@ Written by the reusable workflow into `<id>/meta.json`. Source of truth: [`scrip
 | `updated` | string | ISO date `2026-12-20` or datetime with offset |
 | `lang` | `he` \| `en` | card language and direction |
 | `entry` | string | default `index.html`; relative path inside the folder, no `..` |
+| `highlights` | string[] | optional; 1–4 card bullets, ≤ 80 chars each; replaces the description on the card |
+| `preview` | string | optional; screenshot (webp/png/jpg/avif) inside the folder; shown on hover, else a live preview |
 
 Invalid artifacts are skipped with a warning annotation; the rest of the site still deploys.
 
@@ -64,6 +66,8 @@ Invalid artifacts are skipped with a warning annotation; the rest of the site st
 | `build-command` | empty | runs with `bash -euo pipefail` |
 | `node-version` | `22` | for your build; validation always uses Node 22 |
 | `entry` | `index.html` | page the card links to |
+| `highlights` | `""` | card bullets, one per line |
+| `preview` | `""` | screenshot path inside `output-dir` |
 | `hub-repository` | `ofekisr/ofekisr.github.io` | |
 
 Commit messages in the hub are `publish(<id>): <version>` — the private repo name and SHA are never written here.

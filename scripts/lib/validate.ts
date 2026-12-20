@@ -51,5 +51,8 @@ export async function loadArtifact(root: string, dir: string): Promise<ArtifactO
   if (!matched.ok) return reject(dir, matched.reason);
   const hasEntry = await fileExists(join(root, dir, matched.value.entry));
   if (!hasEntry) return reject(dir, `entry not found: ${matched.value.entry}`);
+  const { preview } = matched.value;
+  const hasPreview = preview === undefined || (await fileExists(join(root, dir, preview)));
+  if (!hasPreview) return reject(dir, `preview not found: ${preview}`);
   return { ok: true, meta: matched.value };
 }

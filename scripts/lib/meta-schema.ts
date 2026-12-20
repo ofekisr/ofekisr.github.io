@@ -5,6 +5,9 @@ const VERSION = /^\d+\.\d+(\.\d+)?(-[0-9A-Za-z.]+)?$/;
 const MAX_TITLE_LENGTH = 120;
 const MAX_DESCRIPTION_LENGTH = 500;
 const MAX_TAGS = 10;
+const MAX_HIGHLIGHTS = 4;
+const MAX_HIGHLIGHT_LENGTH = 80;
+const PREVIEW_IMAGE = /\.(webp|png|jpe?g|avif)$/i;
 const RELATIVE_PATH = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
 const PATH_SEPARATOR = "/";
 const PARENT_SEGMENT = "..";
@@ -17,6 +20,8 @@ export function isSafeEntryPath(entry: string): boolean {
   const climbsToParent = entry.split(PATH_SEPARATOR).includes(PARENT_SEGMENT);
   return hasOnlySafeSegments && !climbsToParent;
 }
+
+export const isPreviewImagePath = (path: string): boolean => isSafeEntryPath(path) && PREVIEW_IMAGE.test(path);
 
 const dedupe = (values: string[]): string[] => [...new Set(values)];
 
@@ -32,6 +37,11 @@ export const ArtifactMetaSchema = z.object({
     .string()
     .refine(isSafeEntryPath, "entry must be a relative path inside the artifact folder")
     .default(DEFAULT_ENTRY),
+  highlights: z.array(z.string().trim().min(1).max(MAX_HIGHLIGHT_LENGTH)).min(1).max(MAX_HIGHLIGHTS).optional(),
+  preview: z
+    .string()
+    .refine(isPreviewImagePath, "preview must be an image path (webp/png/jpg/avif) inside the artifact folder")
+    .optional(),
 });
 
 export type ArtifactMeta = z.infer<typeof ArtifactMetaSchema>;

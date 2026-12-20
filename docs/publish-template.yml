@@ -20,6 +20,11 @@ jobs:
       tags: model,finance
       version: 1.0.0
       lang: he
+      highlights: |
+        נקודה ראשונה על התוצר
+        נקודה שנייה
+        נקודה שלישית
+      preview: preview.webp
       output-dir: dist
       build-command: npm ci && npm run build
     secrets:

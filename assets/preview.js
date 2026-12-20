@@ -1,8 +1,8 @@
 /**
- * @typedef {{ element: HTMLElement, href: string, title: string }} PreviewTarget
+ * @typedef {{ element: HTMLElement, href: string, image?: string, title: string }} PreviewTarget
  * @typedef {{ top: number, left: number, width: number, height: number }} Rect
  * @typedef {{ width: number, height: number }} Size
- * @typedef {{ root: HTMLDivElement, frame: HTMLIFrameElement }} PreviewElements
+ * @typedef {{ root: HTMLDivElement, frame: HTMLIFrameElement, image: HTMLImageElement }} PreviewElements
  */
 
 const FRAME_SIZE = { width: 1280, height: 800 };
@@ -46,16 +46,32 @@ function createPreview() {
   frame.style.width = `${FRAME_SIZE.width}px`;
   frame.style.height = `${FRAME_SIZE.height}px`;
   frame.style.transform = `scale(${PREVIEW_SCALE})`;
-  root.append(frame);
-  return { root, frame };
+  const image = document.createElement("img");
+  image.className = "preview-image";
+  image.alt = "";
+  image.decoding = "async";
+  root.append(frame, image);
+  return { root, frame, image };
 }
 
 /** @param {PreviewElements} preview @param {PreviewTarget} target */
-function openPreview(preview, target) {
+function loadContent(preview, target) {
+  const hasImage = target.image !== undefined;
+  preview.image.hidden = !hasImage;
+  preview.frame.hidden = hasImage;
+  if (target.image !== undefined) {
+    if (preview.image.getAttribute("src") !== target.image) preview.image.src = target.image;
+    return;
+  }
   if (preview.frame.getAttribute("src") !== target.href) {
     preview.frame.src = target.href;
     preview.frame.title = target.title;
   }
+}
+
+/** @param {PreviewElements} preview @param {PreviewTarget} target */
+function openPreview(preview, target) {
+  loadContent(preview, target);
   const viewport = { width: window.innerWidth, height: window.innerHeight };
   const { top, left } = placePreview(target.element.getBoundingClientRect(), viewport);
   preview.root.style.top = `${top}px`;

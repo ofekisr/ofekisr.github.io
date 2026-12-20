@@ -1,6 +1,6 @@
 /**
  * @typedef {"he" | "en"} Lang
- * @typedef {{ id: string, title: string, description: string, tags: string[], version: string, updated: string, lang: Lang, entry: string }} Artifact
+ * @typedef {{ id: string, title: string, description: string, tags: string[], version: string, updated: string, lang: Lang, entry: string, highlights?: string[], preview?: string }} Artifact
  * @typedef {{ query: string, selectedTags: Set<string> }} FilterState
  * @typedef {{ artifact: Artifact, element: HTMLLIElement }} RenderedCard
  */
@@ -61,6 +61,9 @@ export function controlVisibility(artifactCount, tagCount) {
 /** @param {Artifact} artifact @returns {string} */
 const entryHref = (artifact) => `./${artifact.id}/${artifact.entry}`;
 
+/** @param {Artifact} artifact @returns {string | undefined} */
+const previewSrc = (artifact) => (artifact.preview ? `./${artifact.id}/${artifact.preview}` : undefined);
+
 /**
  * @param {Artifact} artifact
  * @param {FilterState} state
@@ -76,7 +79,7 @@ export function matchesFilters(artifact, state) {
 
 /** @param {Artifact} artifact @returns {string} */
 const searchableText = (artifact) =>
-  [artifact.title, artifact.description, ...artifact.tags].join(" ").toLocaleLowerCase();
+  [artifact.title, artifact.description, ...(artifact.highlights ?? []), ...artifact.tags].join(" ").toLocaleLowerCase();
 
 /** @returns {Promise<Artifact[]>} */
 async function loadArtifacts() {
@@ -87,13 +90,24 @@ async function loadArtifacts() {
   return catalog.artifacts;
 }
 
-/** @param {HTMLUListElement} list @param {readonly string[]} tags */
-function fillTags(list, tags) {
-  for (const tag of tags) {
+/** @param {HTMLUListElement} list @param {readonly string[]} items */
+function fillList(list, items) {
+  for (const text of items) {
     const item = document.createElement("li");
-    item.textContent = tag;
+    item.textContent = text;
     list.append(item);
   }
+}
+
+/** @param {HTMLLIElement} card @param {Artifact} artifact */
+function fillSummary(card, artifact) {
+  const description = requireElement(card, ".card-description", HTMLParagraphElement);
+  const highlights = requireElement(card, ".card-highlights", HTMLUListElement);
+  const hasHighlights = (artifact.highlights?.length ?? 0) > 0;
+  description.textContent = artifact.description;
+  description.hidden = hasHighlights;
+  highlights.hidden = !hasHighlights;
+  fillList(highlights, artifact.highlights ?? []);
 }
 
 /** @param {HTMLTemplateElement} template @param {Artifact} artifact @returns {HTMLLIElement} */
@@ -107,8 +121,8 @@ function renderCard(template, artifact) {
   const link = requireElement(card, ".card-link", HTMLAnchorElement);
   link.textContent = artifact.title;
   link.href = entryHref(artifact);
-  requireElement(card, ".card-description", HTMLParagraphElement).textContent = artifact.description;
-  fillTags(requireElement(card, ".card-tags", HTMLUListElement), artifact.tags);
+  fillSummary(card, artifact);
+  fillList(requireElement(card, ".card-tags", HTMLUListElement), artifact.tags);
   fillMeta(card, artifact, locale);
   return card;
 }
@@ -172,9 +186,17 @@ function mountCatalog(artifacts) {
   const tags = collectTags(artifacts);
   revealControls(controlVisibility(artifacts.length, tags.length));
   bindControls(tags, state, refresh);
-  attachPreview(cards.map(({ artifact, element }) => ({ element, href: entryHref(artifact), title: artifact.title })));
+  attachPreview(cards.map(({ artifact, element }) => toPreviewTarget(artifact, element)));
   refresh();
 }
+
+/** @param {Artifact} artifact @param {HTMLLIElement} element @returns {import("./preview.js").PreviewTarget} */
+const toPreviewTarget = (artifact, element) => ({
+  element,
+  href: entryHref(artifact),
+  image: previewSrc(artifact),
+  title: artifact.title,
+});
 
 /** @param {ReturnType<typeof controlVisibility>} visibility */
 function revealControls({ isSearchVisible, isTagFilterVisible }) {
