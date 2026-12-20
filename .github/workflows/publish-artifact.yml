@@ -54,28 +54,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
     env:
-      ARTIFACT_ID: ${{ inputs.id }}
       OUTPUT_DIR: ${{ inputs.output-dir }}
     steps:
-      - name: Set staging path
-        run: echo "STAGE_ROOT=$RUNNER_TEMP/publish" >> "$GITHUB_ENV"
-
       - name: Checkout source
         uses: actions/checkout@v4
-
-      - name: Checkout hub (for the meta.json schema)
-        uses: actions/checkout@v4
         with:
-          repository: ${{ inputs.hub-repository }}
-          path: .hub
-          sparse-checkout: |
-            scripts
-            package.json
-            package-lock.json
-            tsconfig.json
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -94,11 +81,32 @@ jobs:
           esac
           test -d "$OUTPUT_DIR" || { echo "::error::output-dir '$OUTPUT_DIR' does not exist"; exit 1; }
 
-      - name: Stage output
-        run: |
-          mkdir -p "$STAGE_ROOT/$ARTIFACT_ID"
-          cp -R "$OUTPUT_DIR/." "$STAGE_ROOT/$ARTIFACT_ID/"
-          rm -rf "$STAGE_ROOT/$ARTIFACT_ID/.git"
+      - name: Hand off built output
+        uses: actions/upload-artifact@v4
+        with:
+          name: publish-output
+          path: ${{ inputs.output-dir }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      ARTIFACT_ID: ${{ inputs.id }}
+    steps:
+      - name: Set staging path
+        run: echo "STAGE_ROOT=$RUNNER_TEMP/publish" >> "$GITHUB_ENV"
+
+      - name: Download built output
+        uses: actions/download-artifact@v4
+        with:
+          name: publish-output
+          path: ${{ runner.temp }}/publish/${{ inputs.id }}
+
+      - name: Drop VCS metadata
+        run: rm -rf "$STAGE_ROOT/$ARTIFACT_ID/.git"
 
       - name: Fail on source maps or env files
         run: |
@@ -129,8 +137,19 @@ jobs:
           '
           cat "$STAGE_ROOT/$ARTIFACT_ID/meta.json"
 
-      - name: Use Node 22 for validation
-        uses: actions/setup-node@v4
+      - name: Checkout hub (for the meta.json schema)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.hub-repository }}
+          path: .hub
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            package.json
+            package-lock.json
+            tsconfig.json
+
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
 
