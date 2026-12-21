@@ -9,6 +9,13 @@ const MAX_BODY_LENGTH = 20_000;
 const PREFLIGHT_MAX_AGE_SECONDS = "86400";
 const HTTP_CREATED = 201;
 const HTTP_NO_CONTENT = 204;
+const HTTP_BAD_REQUEST = 400;
+const HTTP_FORBIDDEN = 403;
+const HTTP_NOT_FOUND = 404;
+const HTTP_METHOD_NOT_ALLOWED = 405;
+const HTTP_TOO_MANY_REQUESTS = 429;
+const HTTP_INTERNAL_ERROR = 500;
+const HTTP_BAD_GATEWAY = 502;
 
 class RequestError extends Error {
   readonly status: number;
@@ -39,19 +46,19 @@ const respond = (status: number, body: unknown, headers: Headers): Response =>
   Response.json(body, { status, headers });
 
 const assertRoute = (request: Request): void => {
-  if (new URL(request.url).pathname !== REPORTS_PATH) throw new RequestError(404, "not_found");
-  if (request.method !== "POST" && request.method !== "OPTIONS") throw new RequestError(405, "method_not_allowed");
+  if (new URL(request.url).pathname !== REPORTS_PATH) throw new RequestError(HTTP_NOT_FOUND, "not_found");
+  if (request.method !== "POST" && request.method !== "OPTIONS") throw new RequestError(HTTP_METHOD_NOT_ALLOWED, "method_not_allowed");
 };
 
 const assertOrigin = (request: Request, env: Env): void => {
-  if (request.headers.get("Origin") !== env.HUB_ORIGIN) throw new RequestError(403, "forbidden_origin");
+  if (request.headers.get("Origin") !== env.HUB_ORIGIN) throw new RequestError(HTTP_FORBIDDEN, "forbidden_origin");
 };
 
 const readReport = async (request: Request, env: Env): Promise<Report> => {
   const text = await request.text();
-  if (text.length > MAX_BODY_LENGTH) throw new RequestError(400, "invalid_input");
+  if (text.length > MAX_BODY_LENGTH) throw new RequestError(HTTP_BAD_REQUEST, "invalid_input");
   const parsed = createReportSchema(env.HUB_ORIGIN).safeParse(JSON.parse(text));
-  if (!parsed.success) throw new RequestError(400, "invalid_input");
+  if (!parsed.success) throw new RequestError(HTTP_BAD_REQUEST, "invalid_input");
   return parsed.data;
 };
 
@@ -60,19 +67,19 @@ const parseReport = async (request: Request, env: Env): Promise<Report> => {
     return await readReport(request, env);
   } catch (error) {
     if (error instanceof RequestError) throw error;
-    throw new RequestError(400, "invalid_input");
+    throw new RequestError(HTTP_BAD_REQUEST, "invalid_input");
   }
 };
 
 const submitReport = async (request: Request, env: Env, fetcher: typeof fetch, log: LogEntry): Promise<string> => {
   const ip = request.headers.get("CF-Connecting-IP") ?? "";
   const { success } = await env.REPORT_LIMITER.limit({ key: ip });
-  if (!success) throw new RequestError(429, "rate_limited");
+  if (!success) throw new RequestError(HTTP_TOO_MANY_REQUESTS, "rate_limited");
   const report = await parseReport(request, env);
   log.artifactId = report.artifactId;
-  if (!(await verifyTurnstile(report.turnstileToken, ip, env, fetcher))) throw new RequestError(403, "bot_check_failed");
+  if (!(await verifyTurnstile(report.turnstileToken, ip, env, fetcher))) throw new RequestError(HTTP_FORBIDDEN, "bot_check_failed");
   const artifact = await findArtifact(report.artifactId, env, fetcher);
-  if (!artifact) throw new RequestError(400, "unknown_artifact");
+  if (!artifact) throw new RequestError(HTTP_BAD_REQUEST, "unknown_artifact");
   return createIssue(buildIssue(report, artifact), report.artifactId, env, fetcher);
 };
 
@@ -96,9 +103,9 @@ const failureOf = (error: unknown, log: LogEntry): RequestError => {
   if (error instanceof RequestError) return error;
   if (error instanceof UpstreamError) {
     log.upstreamStatus = error.upstreamStatus;
-    return new RequestError(502, "upstream_unavailable");
+    return new RequestError(HTTP_BAD_GATEWAY, "upstream_unavailable");
   }
-  return new RequestError(500, "internal_error");
+  return new RequestError(HTTP_INTERNAL_ERROR, "internal_error");
 };
 
 export async function handleRequest(request: Request, env: Env, fetcher: typeof fetch): Promise<Response> {

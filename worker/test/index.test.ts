@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { handleRequest, type Env } from "../src/index.ts";
 
 const HUB = "https://ofekisr.github.io";
@@ -70,6 +71,10 @@ const run = async (request: Request, overrides: Record<string, Handler> = {}, en
 
 const keys = (calls: Call[]): string[] => calls.map((call) => call.key);
 
+beforeEach(() => {
+  vi.spyOn(console, "log").mockImplementation(() => undefined);
+});
+
 afterEach(() => vi.restoreAllMocks());
 
 describe("handleRequest success", () => {
@@ -133,6 +138,7 @@ describe("handleRequest routing and origin", () => {
     const { response, body } = await run(request);
     expect(response.status).toBe(404);
     expect(body).toEqual({ error: "not_found" });
+    expect(response.headers.get("access-control-allow-origin")).toBe(HUB);
   });
 
   it("returns 405 for another method", async () => {
@@ -140,6 +146,7 @@ describe("handleRequest routing and origin", () => {
     const { response, body } = await run(request);
     expect(response.status).toBe(405);
     expect(body).toEqual({ error: "method_not_allowed" });
+    expect(response.headers.get("access-control-allow-origin")).toBe(HUB);
   });
 
   it.each([
@@ -211,6 +218,7 @@ describe("handleRequest validation", () => {
     const { response, body, calls } = await run(post(validReport), { [CATALOG]: () => json({ artifacts: [] }) });
     expect(response.status).toBe(400);
     expect(body).toEqual({ error: "unknown_artifact" });
+    expect(response.headers.get("access-control-allow-origin")).toBe(HUB);
     expect(keys(calls)).toEqual([TURNSTILE, CATALOG]);
   });
 });
@@ -269,6 +277,18 @@ describe("handleRequest logging", () => {
     });
   });
 
+  it.each([
+    ["Turnstile malformed JSON", TURNSTILE, () => new Response("not json", { status: 200 })],
+    ["GitHub malformed JSON", ISSUES, () => new Response("not json", { status: 201 })],
+    ["catalog body failure", CATALOG, () => json({ artifacts: "no" }, 200)],
+  ])("omits a 2xx upstream status for %s", async (_name, key, handler) => {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    await run(post(validReport), { [key]: handler });
+    const entry = JSON.parse(String(spy.mock.calls[0]?.[0])) as Record<string, unknown>;
+    expect(entry.outcome).toBe("upstream_unavailable");
+    expect(entry).not.toHaveProperty("upstreamStatus");
+  });
+
   it("never logs the details, the ip or the token", async () => {
     const spy = vi.spyOn(console, "log").mockImplementation(() => undefined);
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -277,5 +297,14 @@ describe("handleRequest logging", () => {
     await run(post("{nope"));
     const output = [...spy.mock.calls, ...errorSpy.mock.calls].flat().map(String).join("\n");
     for (const secret of [DETAILS, IP, TOKEN, "turnstile-secret"]) expect(output).not.toContain(secret);
+  });
+});
+
+describe("wrangler.jsonc", () => {
+  it("keeps invocation logs off so request headers and the ip are not retained", () => {
+    const raw = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+    const config = JSON.parse(raw) as { observability: { enabled: boolean; logs: { invocation_logs: boolean } } };
+    expect(config.observability.enabled).toBe(true);
+    expect(config.observability.logs.invocation_logs).toBe(false);
   });
 });

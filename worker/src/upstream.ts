@@ -42,7 +42,7 @@ const send = async (url: string, init: RequestInit, fetcher: typeof fetch): Prom
 const readJson = async <T>(response: Response, schema: z.ZodType<T>): Promise<T> => {
   if (!response.ok) throw new UpstreamError(response.status);
   const parsed = schema.safeParse(await response.json().catch(() => undefined));
-  if (!parsed.success) throw new UpstreamError(response.status);
+  if (!parsed.success) throw new UpstreamError();
   return parsed.data;
 };
 

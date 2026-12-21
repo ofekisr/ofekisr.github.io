@@ -2,7 +2,7 @@
   "name": "ofek-catalog-reports",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  "observability": { "enabled": true },
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   "vars": {
     "HUB_ORIGIN": "https://ofekisr.github.io",
     "GITHUB_REPO": "ofekisr/ofekisr.github.io"
