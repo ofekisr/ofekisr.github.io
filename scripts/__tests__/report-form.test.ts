@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createBotCheck, sendReport } from "../../assets/report/api.js";
 import { toPayload, reportablePageUrl, validateForm } from "../../assets/report/payload.js";
 import { STRINGS, pickLang } from "../../assets/report/strings.js";
 
@@ -99,5 +100,141 @@ describe("toPayload", () => {
   it("includes a trimmed source", () => {
     const payload = toPayload({ type: "bug", details: VALID_DETAILS, source: " https://s.example " }, context);
     expect(payload.source).toBe("https://s.example");
+  });
+});
+
+describe("sendReport", () => {
+  const endpoint = "https://worker.example/reports";
+  const issueUrl = "https://github.com/ofekisr/ofekisr.github.io/issues/1";
+  const payload = toPayload(
+    { type: "bug", details: VALID_DETAILS, source: "" },
+    { artifactId: "atlas", href: BASE_URL, token: "tok" },
+  );
+  const respondWith = (status: number, body: unknown) => async (): Promise<Response> => Response.json(body, { status });
+
+  it("posts the payload as JSON and returns the issue URL on 201", async () => {
+    const fetcher = vi.fn<typeof fetch>(respondWith(201, { url: issueUrl }));
+    expect(await sendReport(endpoint, payload, fetcher)).toEqual({ ok: true, url: issueUrl });
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(url).toBe(endpoint);
+    expect(init).toMatchObject({ method: "POST", headers: { "content-type": "application/json" } });
+    expect(JSON.parse(String(init?.body))).toEqual(payload);
+  });
+
+  it("returns rateLimited on 429", async () => {
+    const result = await sendReport(endpoint, payload, respondWith(429, { error: "rate_limited" }));
+    expect(result).toEqual({ ok: false, reason: "rateLimited" });
+  });
+
+  it.each([400, 403, 502])("returns failed on %i", async (status) => {
+    const result = await sendReport(endpoint, payload, respondWith(status, { error: "x" }));
+    expect(result).toEqual({ ok: false, reason: "failed" });
+  });
+
+  it("returns failed when fetch rejects", async () => {
+    const result = await sendReport(endpoint, payload, () => Promise.reject(new TypeError("offline")));
+    expect(result).toEqual({ ok: false, reason: "failed" });
+  });
+
+  it.each([
+    ["another host", { url: "https://github.com.evil.example/1" }],
+    ["a script URL", { url: "javascript:alert(1)" }],
+    ["no URL", {}],
+    ["a null body", null],
+  ])("returns failed on a 201 with %s", async (_label, body) => {
+    expect(await sendReport(endpoint, payload, respondWith(201, body))).toEqual({ ok: false, reason: "failed" });
+  });
+
+  it("returns failed on a 201 that is not JSON", async () => {
+    const result = await sendReport(endpoint, payload, async () => new Response("<html>", { status: 201 }));
+    expect(result).toEqual({ ok: false, reason: "failed" });
+  });
+});
+
+describe("createBotCheck", () => {
+  interface WidgetOptions {
+    callback: (token: string) => void;
+    "expired-callback": () => void;
+    "error-callback": () => boolean;
+  }
+  interface FakeScript {
+    src: string;
+    onload: () => void;
+    onerror: () => void;
+    remove: () => void;
+  }
+
+  const container = {} as HTMLElement;
+  const scripts: FakeScript[] = [];
+  const turnstile = { render: vi.fn((_container: HTMLElement, _options: WidgetOptions) => "widget"), reset: vi.fn() };
+
+  const widget = (): WidgetOptions => {
+    const options = turnstile.render.mock.calls.at(-1)?.[1];
+    if (!options) throw new Error("widget was not rendered");
+    return options;
+  };
+
+  const start = async (): Promise<Awaited<ReturnType<typeof createBotCheck>>> => {
+    const pending = createBotCheck(container, "site-key");
+    scripts.at(-1)?.onload();
+    return pending;
+  };
+
+  beforeEach(() => {
+    scripts.length = 0;
+    vi.clearAllMocks();
+    vi.stubGlobal("window", { turnstile });
+    vi.stubGlobal("document", {
+      createElement: () => ({ remove: vi.fn() }),
+      head: { append: (script: FakeScript) => scripts.push(script) },
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("rejects when the script fails to load, and a later call loads it again", async () => {
+    const failed = createBotCheck(container, "site-key");
+    scripts[0]?.onerror();
+    await expect(failed).rejects.toThrow();
+    await start();
+    expect(scripts).toHaveLength(2);
+    expect(scripts[1]?.src).toBe("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit");
+  });
+
+  it("waits for a token and returns it", async () => {
+    const botCheck = await start();
+    const token = botCheck.getToken();
+    widget().callback("first");
+    expect(await token).toBe("first");
+    expect(await botCheck.getToken()).toBe("first");
+  });
+
+  it.each(["reset", "expire"])("never returns the old token after %s", async (action) => {
+    const botCheck = await start();
+    widget().callback("old");
+    if (action === "reset") botCheck.reset();
+    else widget()["expired-callback"]();
+    expect(turnstile.reset).toHaveBeenCalledExactlyOnceWith("widget");
+    const token = botCheck.getToken();
+    widget().callback("new");
+    expect(await token).toBe("new");
+  });
+
+  it("rejects a waiting getToken when the widget reports an error", async () => {
+    const token = (await start()).getToken();
+    const outcome = expect(token).rejects.toThrow();
+    expect(widget()["error-callback"]()).toBe(true);
+    await outcome;
+  });
+
+  it("rejects when no token arrives in time", async () => {
+    const botCheck = await start();
+    vi.useFakeTimers();
+    const outcome = expect(botCheck.getToken()).rejects.toThrow();
+    await vi.runAllTimersAsync();
+    await outcome;
   });
 });
