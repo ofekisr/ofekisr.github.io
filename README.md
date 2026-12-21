@@ -78,13 +78,16 @@ Commit messages in the hub are `publish(<id>): <version>` — the private repo n
 Callers pin `@v1`. After changing `publish-artifact.yml`, re-tag from `main`:
 
 ```bash
-git tag -f v1
+git switch main && git pull --ff-only
+git tag -f v1 main
 git push --atomic origin main +v1
 ```
 
 The workflow file comes from the tag, but its schema-check step checks out this repo's `main` (`scripts`, `package.json`, `pnpm-lock.yaml`, `tsconfig.json`). A change that affects both, such as the move to pnpm, must reach `main` and `v1` together; `--atomic` pushes both or neither.
 
-Breaking input changes get `v2`; for maximum safety a caller can pin a full commit SHA instead.
+Do not merge such a change with GitHub's merge button: `main` would move without `v1`. Merge it into `main` locally after the `git pull`, then tag and push as above.
+
+Breaking input changes get `v2`. A caller can pin a full commit SHA, but that fixes only the workflow file: validation always uses this repo's `main`, so an old SHA can stop working.
 
 ## Hub setup (once)
 
@@ -99,25 +102,27 @@ Behavior every artifact needs is defined once in the hub and added at deploy. Pr
 |---|---|
 | `assets/report.js` and `assets/report/`: the report form | Artifact source and build |
 | `worker/`: the Worker that opens issues | `publish.yml` and `PAGES_TOKEN` |
-| Injection: `scripts/lib/inject.ts`, `scripts/lib/stage.ts` | Built output in `<id>/` |
+| Injection: `scripts/lib/inject.ts`, `scripts/lib/stage.ts` | |
+| Built output in `<id>/`, pushed by the private repo's workflow | |
 
 How `pnpm run stage` injects it:
 
 - Adds `<script type="module" src="/assets/report.js" ...>` before the last `</body>` of each artifact's `entry` page.
 - Edits only the `_site/` copy. Committed `<id>/` folders are never touched.
 - Adds no tag when `REPORT_ENDPOINT` and `TURNSTILE_SITE_KEY` are both unset. With only one set, or an invalid value, it adds none and warns.
-- An entry page without `</body>` deploys unchanged, with a warning. Other pages of an artifact get no form.
+- An entry page deploys unchanged, with a warning, when it has no `</body>`, has anything but whitespace, comments or `</html>` after the last one, or is not valid UTF-8.
+- Other pages of an artifact get no form.
 - The tag carries the artifact id, endpoint and site key as `data-` attributes. Those are public.
 
 Add another shared script:
 
 1. Put it in `assets/`.
-2. Extend `buildTag` in `scripts/lib/inject.ts` (or add a sibling function called from `injectIntoEntry` in `scripts/lib/stage.ts`).
+2. `buildTag` in `scripts/lib/inject.ts` builds only the report tag. Add a function for the new tag next to it, and call it from `injectIntoEntry` in `scripts/lib/stage.ts`. `stageSite` skips `injectIntoEntry` when the report form is off, so move that check if the new script must not depend on it.
 3. Cover it in `scripts/__tests__/` and run `pnpm test`.
 
 ## Visitor reports
 
-A form on every artifact page opens a public issue in this repo, without a GitHub account.
+A form on each artifact's entry page opens a public issue in this repo, without a GitHub account.
 
 ```mermaid
 flowchart LR
@@ -125,9 +130,25 @@ flowchart LR
   W -->|private token| G[GitHub issue]
 ```
 
-The Worker checks origin, rate limit, input and Turnstile token, then looks the artifact up in the live `artifacts.json`. Title and version come from there, not the browser. Visitor text goes in a code block, so it stays inert.
+The Worker checks, in order: origin, the limit per IP address, input, Turnstile token, the artifact id in the live `artifacts.json`, and the limit shared by all visitors.
+
+| In the issue | Comes from |
+|---|---|
+| Artifact title and version | The catalog (`artifacts.json`), not the browser |
+| Issue title | Artifact id, report type and a cleaned excerpt of the visitor's text |
+| Details and source | The visitor, in a code block, so they stay inert |
+| Page address | The visitor's page; the form removes the query string, which can hold tracking parameters |
+
+| Rate limit (`worker/wrangler.jsonc`) | Reports per 60 seconds | Counts |
+|---|---|---|
+| `REPORT_LIMITER` | 5 per IP address | every form submission from the hub origin |
+| `SHARED_REPORT_LIMITER` | 10 for all visitors together | only requests that passed the bot check and artifact lookup |
+
+Cloudflare counts each limit separately in each of its locations, so the totals are approximate.
 
 ### Setup (once)
+
+Keep this order: deploy the Worker and add its secrets before setting the variables, because the variables make the form appear.
 
 | # | Step | Where |
 |---|---|---|
@@ -136,7 +157,7 @@ The Worker checks origin, rate limit, input and Turnstile token, then looks the 
 | 3 | `pnpm install --frozen-lockfile && pnpm exec wrangler login && pnpm exec wrangler deploy` | `worker/` |
 | 4 | `pnpm exec wrangler secret put GITHUB_TOKEN`, then `... put TURNSTILE_SECRET` | `worker/` |
 | 5 | Create the labels `incorrect-data`, `missing-data`, `visitor-report` (`bug` and `enhancement` are GitHub defaults; the Worker creates one label per artifact id) | repo → Issues → Labels |
-| 6 | Set repository variables `REPORT_ENDPOINT` (`https://<worker-name>.<subdomain>.workers.dev/reports`) and `TURNSTILE_SITE_KEY` | repo → Settings → Variables → Actions |
+| 6 | Set repository variables `REPORT_ENDPOINT` (`https://<worker-name>.<subdomain>.workers.dev/reports`) and `TURNSTILE_SITE_KEY`. Check that the endpoint ends in `/reports`; the deploy does not | repo → Settings → Variables → Actions |
 | 7 | Run **Deploy hub** (or push to `main`) | Actions |
 | 8 | Enable **Include your own updates** | GitHub → Settings → Notifications |
 
@@ -161,12 +182,13 @@ pnpm dev                         # Worker on http://localhost:8787
 In a second terminal, from the repo root:
 
 ```bash
+pnpm install --frozen-lockfile
 pnpm aggregate
 REPORT_ENDPOINT=http://localhost:8787/reports TURNSTILE_SITE_KEY=1x00000000000000000000AA pnpm run stage
 python3 -m http.server 8000 --bind 127.0.0.1 --directory _site
 ```
 
-Open <http://localhost:8000/> (not `127.0.0.1`: the Worker allows only the `HUB_ORIGIN` origin).
+Open an artifact page, such as <http://localhost:8000/country-atlas/>; the hub index has no form. Use `localhost`, not `127.0.0.1`: the Worker allows only the `HUB_ORIGIN` origin.
 
 With the placeholder `GITHUB_TOKEN` the Worker answers 502 after the bot check. A real token opens a real public issue.
 
@@ -175,8 +197,9 @@ With the placeholder `GITHUB_TOKEN` the Worker answers 502 after the bot check. 
 | Task | How |
 |---|---|
 | Renew the token | Create a new one with the same settings, run `pnpm exec wrangler secret put GITHUB_TOKEN` in `worker/`, delete the old one, reset the reminder |
-| Read logs | `pnpm exec wrangler tail` in `worker/`, or Workers Logs in the Cloudflare dashboard. Each line has the outcome and artifact id. Invocation logs are off (`worker/wrangler.jsonc`), so visitor IP addresses are not kept |
-| Turn it off | Delete the variables `REPORT_ENDPOINT` and `TURNSTILE_SITE_KEY`, then re-run **Deploy hub**. No code change; the Worker can stay deployed |
+| Read logs | `pnpm exec wrangler tail` in `worker/`, or Workers Logs in the Cloudflare dashboard. Each line has the outcome, plus the artifact id once the request was read. Bot-check failures include Cloudflare's error codes: `invalid-input-secret` means a wrong `TURNSTILE_SECRET` (visitors get a 502), `invalid-input-response` a failed visitor (403). `rate_limited` with an artifact id is the shared limit, without one the limit per IP address. Invocation logs are off (`worker/wrangler.jsonc`), so visitor IP addresses are not kept |
+| Hide the form | Delete the variables `REPORT_ENDPOINT` and `TURNSTILE_SITE_KEY`, then re-run **Deploy hub**. The endpoint stays open to direct requests |
+| Stop all posting now | Revoke the GitHub token, or run `pnpm exec wrangler delete` in `worker/`. Then hide the form, or visitors get an error |
 
 ## Local development
 

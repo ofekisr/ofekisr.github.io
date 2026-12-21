@@ -45,7 +45,7 @@ Everything below is a proposal, accepted by approving this document.
 
 - `scripts/lib/stage.ts` adds `<script type="module" src="/assets/report.js" data-artifact-id="<id>">` before the last `</body>` of each artifact's `entry` page.
 - Only `_site/` is changed. The committed `<id>/` folders stay exactly as published.
-- An entry page without `</body>` is deployed unchanged, with a warning annotation.
+- An entry page is deployed unchanged, with a warning annotation, when it has no `</body>`, has anything but whitespace, comments or `</html>` after the last one, or is not valid UTF-8.
 - Secondary pages, such as `country-atlas/country-atlas.html`, do not get the form.
 
 This is also the place for future shared behavior.
@@ -60,7 +60,7 @@ This is also the place for future shared behavior.
 | הצעה לשיפור | `enhancement` |
 
 - **Fields:** type (required), פרטים (required, 10–2000 characters), מקור / קישור (optional, up to 500).
-- **Attached automatically:** artifact id and current page URL, including `#hash`, because `country-atlas` uses it.
+- **Attached automatically:** artifact id and current page URL. `#hash` is kept, because `country-atlas` uses it, unless the address is over 2000 characters. The query string is always dropped, because tracking parameters would be published.
 - **Notice:** "הדיווח יפורסם בפומבי. אין לכלול פרטים אישיים."
 - **Language:** Hebrew or English, from the page's `lang`.
 - **Placement:** a slim tab at mid-height on the left edge. The bottom is taken: `country-atlas` has bottom bars and `political-timeline` has a floating button and a bottom sheet.
@@ -78,7 +78,8 @@ One endpoint, `POST /reports`, in TypeScript with Zod. In order:
 2. Validate the body with Zod. The page URL must be under `https://ofekisr.github.io/<id>/`.
 3. Verify the Turnstile token with Cloudflare.
 4. Look up the id in the live `artifacts.json`; reject unknown ids. Title and version come from there, not from the browser.
-5. Create the issue and return its URL.
+5. Apply a limit shared by all visitors, 10 reports per 60 seconds. It comes this late so that junk requests cannot use it up.
+6. Create the issue and return its URL.
 
 | Failure | Response |
 |---|---|
@@ -87,14 +88,14 @@ One endpoint, `POST /reports`, in TypeScript with Zod. In order:
 | Too many requests | 429 |
 | GitHub or `artifacts.json` unavailable | 502 |
 
-Logs record outcome and artifact id, never the report text or IP.
+Logs record the outcome, the artifact id once the request was read, the status of a failed upstream call, and Cloudflare's error codes when the bot check fails. They never hold the report text or IP.
 
 ### Issue format
 
-- **Title:** `[<id>] <type>: <first 60 characters of details>`
+- **Title:** `[<id>] <type>: <first 60 characters of details>`, with line breaks and tabs turned into spaces
 - **Labels:** the type label, the artifact id and `visitor-report`
 - **Body:** "Submitted by a visitor through the site", then details, source, page link and version
-- **Safety:** visitor text goes in a code block that it cannot close, so mentions, images, HTML and issue references stay inert
+- **Safety:** visitor text goes in a code block that it cannot close, so mentions, images, HTML and issue references stay inert. Control characters are removed, except line breaks and tabs, so pasted columns stay apart
 
 ## 4. Repo changes this requires
 
@@ -118,7 +119,10 @@ Logs record outcome and artifact id, never the report text or IP.
 
 ## Rollout
 
-Deploy the Worker first, then the hub change. To turn the feature off, revert the injection commit; no artifact needs republishing.
+Deploy the Worker first, then the hub change. No artifact needs republishing to turn the feature off:
+
+- **Hide the form:** delete the variables `REPORT_ENDPOINT` and `TURNSTILE_SITE_KEY`, then re-run "Deploy hub". The endpoint stays open to direct requests.
+- **Stop all posting now:** revoke the GitHub token, or run `pnpm exec wrangler delete` in `worker/`.
 
 ## Left to the builder
 
