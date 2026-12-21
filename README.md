@@ -32,7 +32,7 @@ Written by the reusable workflow into `<id>/meta.json`. Source of truth: [`scrip
 
 | Field | Type | Rule |
 |---|---|---|
-| `id` | string | kebab-case, equals the folder name, not `assets`/`scripts`/`docs`/`node_modules`/`_site`/dot-name |
+| `id` | string | kebab-case, equals the folder name, not `assets`/`scripts`/`docs`/`worker`/`node_modules`/`_site`/dot-name |
 | `title` | string | 1–120 chars |
 | `description` | string | 1–500 chars |
 | `tags` | string[] | kebab-case, ≤ 10, deduplicated |
@@ -56,6 +56,7 @@ Invalid artifacts are skipped with a warning annotation; the rest of the site st
 3. **Copy** [`docs/publish-template.yml`](docs/publish-template.yml) to `.github/workflows/publish.yml`.
 4. **Edit** the `with:` block: `id`, `title`, `description`, `tags`, `version`, `lang`, `output-dir`, `build-command`.
    Plain-HTML repos: put the files in a subfolder (e.g. `site/`) and leave `build-command` empty.
+   The template's `build-command` installs pnpm from `packageManager` in the private repo's own `package.json`, so a repo that builds with pnpm must set that field. The reusable workflow does not set up pnpm for your build.
 5. **Run** it (push to `main` or *Run workflow*). The card appears ~1 min after the hub deploy finishes.
 
 ### Inputs
@@ -74,11 +75,14 @@ Commit messages in the hub are `publish(<id>): <version>` — the private repo n
 
 ## Versioning the reusable workflow
 
-Callers pin `@v1`. After changing `publish-artifact.yml`:
+Callers pin `@v1`. After changing `publish-artifact.yml`, re-tag from `main`:
 
 ```bash
-git tag -f v1 && git push -f origin v1
+git tag -f v1
+git push --atomic origin main +v1
 ```
+
+The workflow file comes from the tag, but its schema-check step checks out this repo's `main` (`scripts`, `package.json`, `pnpm-lock.yaml`, `tsconfig.json`). A change that affects both, such as the move to pnpm, must reach `main` and `v1` together; `--atomic` pushes both or neither.
 
 Breaking input changes get `v2`; for maximum safety a caller can pin a full commit SHA instead.
 
@@ -87,11 +91,98 @@ Breaking input changes get `v2`; for maximum safety a caller can pin a full comm
 - Settings → Pages → Source: **GitHub Actions**.
 - `pages.yml` runs on every push to `main` and on demand.
 
+## Shared behavior
+
+Behavior every artifact needs is defined once in the hub and added at deploy. Private repos change nothing.
+
+| Lives in the hub | Stays in the private repo |
+|---|---|
+| `assets/report.js` and `assets/report/`: the report form | Artifact source and build |
+| `worker/`: the Worker that opens issues | `publish.yml` and `PAGES_TOKEN` |
+| Injection: `scripts/lib/inject.ts`, `scripts/lib/stage.ts` | Built output in `<id>/` |
+
+How `pnpm run stage` injects it:
+
+- Adds `<script type="module" src="/assets/report.js" ...>` before the last `</body>` of each artifact's `entry` page.
+- Edits only the `_site/` copy. Committed `<id>/` folders are never touched.
+- Adds no tag when `REPORT_ENDPOINT` and `TURNSTILE_SITE_KEY` are both unset. With only one set, or an invalid value, it adds none and warns.
+- An entry page without `</body>` deploys unchanged, with a warning. Other pages of an artifact get no form.
+- The tag carries the artifact id, endpoint and site key as `data-` attributes. Those are public.
+
+Add another shared script:
+
+1. Put it in `assets/`.
+2. Extend `buildTag` in `scripts/lib/inject.ts` (or add a sibling function called from `injectIntoEntry` in `scripts/lib/stage.ts`).
+3. Cover it in `scripts/__tests__/` and run `pnpm test`.
+
+## Visitor reports
+
+A form on every artifact page opens a public issue in this repo, without a GitHub account.
+
+```mermaid
+flowchart LR
+  V[Visitor] -->|form + Turnstile token| W[Worker<br/>POST /reports]
+  W -->|private token| G[GitHub issue]
+```
+
+The Worker checks origin, rate limit, input and Turnstile token, then looks the artifact up in the live `artifacts.json`. Title and version come from there, not the browser. Visitor text goes in a code block, so it stays inert.
+
+### Setup (once)
+
+| # | Step | Where |
+|---|---|---|
+| 1 | Create a **Turnstile** widget for `ofekisr.github.io`; note the site key and secret | Cloudflare dashboard |
+| 2 | Create a fine-grained **GitHub token**: only this repo, **Issues: read and write**, with an expiry and a calendar reminder. Do not reuse `PAGES_TOKEN` | GitHub → Developer settings |
+| 3 | `pnpm install --frozen-lockfile && pnpm exec wrangler login && pnpm exec wrangler deploy` | `worker/` |
+| 4 | `pnpm exec wrangler secret put GITHUB_TOKEN`, then `... put TURNSTILE_SECRET` | `worker/` |
+| 5 | Create the labels `incorrect-data`, `missing-data`, `visitor-report` (`bug` and `enhancement` are GitHub defaults; the Worker creates one label per artifact id) | repo → Issues → Labels |
+| 6 | Set repository variables `REPORT_ENDPOINT` (`https://<worker-name>.<subdomain>.workers.dev/reports`) and `TURNSTILE_SITE_KEY` | repo → Settings → Variables → Actions |
+| 7 | Run **Deploy hub** (or push to `main`) | Actions |
+| 8 | Enable **Include your own updates** | GitHub → Settings → Notifications |
+
+Step 8 is needed because issues are opened from the owner's account.
+
+| Value | Visibility |
+|---|---|
+| Turnstile site key, `REPORT_ENDPOINT` | Public: shipped in every page |
+| `GITHUB_TOKEN`, `TURNSTILE_SECRET` | Secret: type them only into `wrangler secret put`, never into files, chat or variables |
+
+### Local development
+
+Turnstile publishes test keys: site key `1x00000000000000000000AA` and secret `1x0000000000000000000000000000000AA` (always pass).
+
+```bash
+cd worker
+pnpm install --frozen-lockfile
+cp .dev.vars.example .dev.vars   # git-ignored; uncomment HUB_ORIGIN=http://localhost:8000
+pnpm dev                         # Worker on http://localhost:8787
+```
+
+In a second terminal, from the repo root:
+
+```bash
+pnpm aggregate
+REPORT_ENDPOINT=http://localhost:8787/reports TURNSTILE_SITE_KEY=1x00000000000000000000AA pnpm run stage
+python3 -m http.server 8000 --bind 127.0.0.1 --directory _site
+```
+
+Open <http://localhost:8000/> (not `127.0.0.1`: the Worker allows only the `HUB_ORIGIN` origin).
+
+With the placeholder `GITHUB_TOKEN` the Worker answers 502 after the bot check. A real token opens a real public issue.
+
+### Maintenance
+
+| Task | How |
+|---|---|
+| Renew the token | Create a new one with the same settings, run `pnpm exec wrangler secret put GITHUB_TOKEN` in `worker/`, delete the old one, reset the reminder |
+| Read logs | `pnpm exec wrangler tail` in `worker/`, or Workers Logs in the Cloudflare dashboard. Each line has the outcome and artifact id. Invocation logs are off (`worker/wrangler.jsonc`), so visitor IP addresses are not kept |
+| Turn it off | Delete the variables `REPORT_ENDPOINT` and `TURNSTILE_SITE_KEY`, then re-run **Deploy hub**. No code change; the Worker can stay deployed |
+
 ## Local development
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm test              # tsc (incl. assets/app.js) + vitest
+pnpm test               # tsc (incl. assets/app.js) + vitest
 pnpm aggregate          # writes artifacts.json (git-ignored)
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
