@@ -30,10 +30,9 @@ export function validateForm({ type, details, source }) {
 /** @param {string} href @returns {string} */
 export function reportablePageUrl(href) {
   const url = new URL(href);
+  url.search = "";
   if (url.href.length <= MAX_PAGE_URL_LENGTH) return url.href;
   url.hash = "";
-  if (url.href.length <= MAX_PAGE_URL_LENGTH) return url.href;
-  url.search = "";
   return url.href;
 }
 

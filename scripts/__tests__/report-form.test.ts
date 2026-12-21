@@ -58,25 +58,29 @@ describe("validateForm", () => {
 });
 
 describe("reportablePageUrl", () => {
-  it("keeps a URL of exactly 2000 characters", () => {
-    const url = urlOfLength(MAX_URL_LENGTH, "?q=1#top");
+  it("drops the query and keeps the hash", () => {
+    expect(reportablePageUrl(`${BASE_URL}?fbclid=abc&q=1#top`)).toBe(`${BASE_URL}#top`);
+  });
+
+  it("keeps the hash at exactly 2000 characters", () => {
+    const url = urlOfLength(MAX_URL_LENGTH, "#top");
     expect(url).toHaveLength(MAX_URL_LENGTH);
     expect(reportablePageUrl(url)).toBe(url);
   });
 
   it("drops the hash at 2001 characters", () => {
-    const url = urlOfLength(MAX_URL_LENGTH + 1, "?q=1#top");
+    const url = urlOfLength(MAX_URL_LENGTH + 1, "#top");
     expect(reportablePageUrl(url)).toBe(url.slice(0, url.indexOf("#")));
   });
 
-  it("drops the query too when still too long", () => {
+  it("keeps the hash when only the query made the address too long", () => {
     const url = `${BASE_URL}?q=${"b".repeat(MAX_URL_LENGTH)}#top`;
-    expect(reportablePageUrl(url)).toBe(BASE_URL);
+    expect(reportablePageUrl(url)).toBe(`${BASE_URL}#top`);
   });
 
   it("measures the normalized href", () => {
     const url = `${BASE_URL}${"é".repeat(400)}`;
-    const result = reportablePageUrl(url);
+    const result = reportablePageUrl(`${url}#top`);
     expect(result).toBe(new URL(url).href);
     expect(result.length).toBeGreaterThan(MAX_URL_LENGTH);
   });
