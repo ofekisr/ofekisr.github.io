@@ -112,6 +112,14 @@ describe("sendReport", () => {
   );
   const respondWith = (status: number, body: unknown) => async (): Promise<Response> => Response.json(body, { status });
 
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("posts the payload as JSON and returns the issue URL on 201", async () => {
     const fetcher = vi.fn<typeof fetch>(respondWith(201, { url: issueUrl }));
     expect(await sendReport(endpoint, payload, fetcher)).toEqual({ ok: true, url: issueUrl });
@@ -131,9 +139,14 @@ describe("sendReport", () => {
     expect(result).toEqual({ ok: false, reason: "failed" });
   });
 
-  it("returns failed when fetch rejects", async () => {
-    const result = await sendReport(endpoint, payload, () => Promise.reject(new TypeError("offline")));
+  it("returns failed when fetch rejects, and logs the error without visitor text", async () => {
+    const error = new TypeError("offline");
+    const result = await sendReport(endpoint, payload, () => Promise.reject(error));
     expect(result).toEqual({ ok: false, reason: "failed" });
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith("Report was not completed", error);
+    const logged = vi.mocked(console.warn).mock.calls.flat().map(String).join(" ");
+    expect(logged).not.toContain(payload.details);
+    expect(logged).not.toContain(payload.turnstileToken);
   });
 
   it("gives up after 40 seconds", async () => {

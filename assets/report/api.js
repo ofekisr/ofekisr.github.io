@@ -41,7 +41,8 @@ export async function sendReport(endpoint, payload, fetcher = fetch) {
     if (response.status === HTTP_TOO_MANY_REQUESTS) return { ok: false, reason: "rateLimited" };
     if (response.status !== HTTP_CREATED) return FAILED;
     return toCreatedResult(await response.json());
-  } catch {
+  } catch (error) {
+    console.warn("Report was not completed", error);
     return FAILED;
   }
 }
