@@ -26,6 +26,6 @@ jobs:
         נקודה שלישית
       preview: preview.webp
       output-dir: dist
-      build-command: npm ci && npm run build
+      build-command: npm install -g "$(node -p "require('./package.json').packageManager")" && pnpm install --frozen-lockfile && pnpm build
     secrets:
       pages_token: ${{ secrets.PAGES_TOKEN }}

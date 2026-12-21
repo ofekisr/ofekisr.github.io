@@ -2,6 +2,7 @@
   "name": "ofek-israel-catalog-hub",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.14.0",
   "engines": {
     "node": ">=22.18"
   },

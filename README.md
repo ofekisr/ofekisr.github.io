@@ -90,9 +90,9 @@ Breaking input changes get `v2`; for maximum safety a caller can pin a full comm
 ## Local development
 
 ```bash
-npm ci
-npm test               # tsc (incl. assets/app.js) + vitest
-npm run aggregate      # writes artifacts.json (git-ignored)
+pnpm install --frozen-lockfile
+pnpm test              # tsc (incl. assets/app.js) + vitest
+pnpm aggregate          # writes artifacts.json (git-ignored)
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 

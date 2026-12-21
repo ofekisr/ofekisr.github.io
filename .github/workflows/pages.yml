@@ -23,12 +23,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
-      - run: npm ci
-      - run: npm test
-      - run: npm run aggregate
-      - run: npm run stage
+      - name: Install pnpm (version from package.json)
+        run: npm install -g "$(node -p "require('./package.json').packageManager")"
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm aggregate
+      - run: pnpm run stage
         env:
           REPORT_ENDPOINT: ${{ vars.REPORT_ENDPOINT }}
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}

@@ -168,7 +168,7 @@ jobs:
           sparse-checkout: |
             scripts
             package.json
-            package-lock.json
+            pnpm-lock.yaml
             tsconfig.json
 
       - uses: actions/setup-node@v4
@@ -178,7 +178,8 @@ jobs:
       - name: Validate against hub schema
         working-directory: .hub
         run: |
-          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          npm install -g "$(node -p "require('./package.json').packageManager")"
+          pnpm install --prod --frozen-lockfile --ignore-scripts
           node scripts/check-artifact.ts "$STAGE_ROOT" "$ARTIFACT_ID"
 
       - name: Push to hub

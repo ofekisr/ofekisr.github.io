@@ -2,6 +2,7 @@
   "name": "report-worker",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.14.0",
   "scripts": {
     "test": "tsc --noEmit && vitest run",
     "dev": "wrangler dev",
