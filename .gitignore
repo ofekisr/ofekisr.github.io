@@ -12,3 +12,7 @@ node_modules/
 # Hub build output (generated at deploy time)
 artifacts.json
 _site/
+
+# Worker local secrets and state
+.dev.vars
+.wrangler/
