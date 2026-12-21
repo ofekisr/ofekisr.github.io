@@ -68,6 +68,20 @@ describe("stageSite", () => {
       expect(await readFile(join(siteDir, "good", "index.html"), "utf8")).toBe("<p>x</p>");
     });
 
+    it("warns for an artifact whose entry is a directory and still injects the others", async () => {
+      await writeArtifactDir(root, "good", validMeta("good"));
+      await writeFile(join(root, "good", "index.html"), PAGE);
+      await writeArtifactDir(root, "bad", validMeta("bad", { entry: "pages" }));
+      await mkdir(join(root, "bad", "pages"));
+      await writeFile(join(root, ARTIFACTS_FILE), JSON.stringify(await aggregate(root, new Date())));
+      const siteDir = join(root, SITE_DIR);
+      const warnings = await stageSite(root, siteDir, await readArtifacts(root), config);
+      expect(await readFile(join(siteDir, "good", "index.html"), "utf8")).toContain('data-artifact-id="good"');
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]?.dir).toBe("bad");
+      expect(warnings[0]?.reason).toContain("report form not added");
+    });
+
     it("does not inject without config", async () => {
       await writeArtifactDir(root, "good", validMeta("good"));
       await writeFile(join(root, "good", "index.html"), PAGE);

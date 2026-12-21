@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { injectReportScript } from "./inject.ts";
 import type { ArtifactMeta } from "./meta-schema.ts";
 import type { ReportConfig } from "./report-config.ts";
-import type { AggregateOutput, AggregateWarning } from "./types.ts";
+import type { AggregateOutput, AggregateWarning, Result } from "./types.ts";
 
 export const SITE_DIR = "_site";
 export const ARTIFACTS_FILE = "artifacts.json";
@@ -15,10 +15,24 @@ export async function readArtifacts(root: string): Promise<ArtifactMeta[]> {
   return output.artifacts;
 }
 
+function notAdded(artifact: ArtifactMeta, detail: string): AggregateWarning[] {
+  return [{ dir: artifact.id, reason: `${NOT_ADDED}: ${detail}` }];
+}
+
+async function readEntry(path: string): Promise<Result<string>> {
+  try {
+    return { ok: true, value: await readFile(path, "utf8") };
+  } catch (error: unknown) {
+    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+  }
+}
+
 async function injectIntoEntry(siteDir: string, artifact: ArtifactMeta, config: ReportConfig): Promise<AggregateWarning[]> {
   const entryPath = join(siteDir, artifact.id, artifact.entry);
-  const result = injectReportScript(await readFile(entryPath, "utf8"), artifact.id, config);
-  if (!result.ok) return [{ dir: artifact.id, reason: `${NOT_ADDED}: ${result.reason}` }];
+  const page = await readEntry(entryPath);
+  if (!page.ok) return notAdded(artifact, page.reason);
+  const result = injectReportScript(page.value, artifact.id, config);
+  if (!result.ok) return notAdded(artifact, result.reason);
   await writeFile(entryPath, result.value);
   return [];
 }
