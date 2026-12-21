@@ -43,7 +43,7 @@ describe("stageSite", () => {
     const PAGE = "<body><p>x</p></body>";
 
     async function stageGood(
-      files: Record<string, string>,
+      files: Record<string, string | Uint8Array>,
       entry?: string,
     ): Promise<{ siteDir: string; warnings: AggregateWarning[] }> {
       await writeArtifactDir(root, "good", validMeta("good", entry ? { entry } : {}));
@@ -66,6 +66,23 @@ describe("stageSite", () => {
       const { siteDir, warnings } = await stageGood({ "index.html": "<p>x</p>" });
       expect(warnings).toEqual([{ dir: "good", reason: "report form not added: no </body> tag" }]);
       expect(await readFile(join(siteDir, "good", "index.html"), "utf8")).toBe("<p>x</p>");
+    });
+
+    it("stages a page that is not UTF-8 byte for byte and warns", async () => {
+      const shalomInWindows1255 = [0xf9, 0xec, 0xe5, 0xed];
+      const bytes = Buffer.concat([Buffer.from("<body>"), Buffer.from(shalomInWindows1255), Buffer.from("</body>")]);
+      const { siteDir, warnings } = await stageGood({ "index.html": bytes });
+      expect((await readFile(join(siteDir, "good", "index.html"))).equals(bytes)).toBe(true);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]?.reason).toContain("report form not added");
+    });
+
+    it("keeps a byte order mark and still injects", async () => {
+      const { siteDir, warnings } = await stageGood({ "index.html": `\uFEFF${PAGE}` });
+      const staged = await readFile(join(siteDir, "good", "index.html"));
+      expect([...staged.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+      expect(staged.toString("utf8")).toContain('data-artifact-id="good"');
+      expect(warnings).toEqual([]);
     });
 
     it("warns for an artifact whose entry is a directory and still injects the others", async () => {

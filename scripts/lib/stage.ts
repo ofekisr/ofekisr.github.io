@@ -8,6 +8,7 @@ import type { AggregateOutput, AggregateWarning, Result } from "./types.ts";
 export const SITE_DIR = "_site";
 export const ARTIFACTS_FILE = "artifacts.json";
 const HUB_FILES: readonly string[] = ["index.html", "assets", ".nojekyll", ARTIFACTS_FILE];
+const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const NOT_ADDED = "report form not added";
 
 export async function readArtifacts(root: string): Promise<ArtifactMeta[]> {
@@ -21,7 +22,7 @@ function notAdded(artifact: ArtifactMeta, detail: string): AggregateWarning[] {
 
 async function readEntry(path: string): Promise<Result<string>> {
   try {
-    return { ok: true, value: await readFile(path, "utf8") };
+    return { ok: true, value: STRICT_UTF8.decode(await readFile(path)) };
   } catch (error: unknown) {
     return { ok: false, reason: error instanceof Error ? error.message : String(error) };
   }

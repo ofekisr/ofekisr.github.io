@@ -3,6 +3,7 @@ import type { Result } from "./types.ts";
 
 const SCRIPT_SRC = "/assets/report.js";
 const BODY_CLOSE = /<\/body>/gi;
+const TRAILING_MARKUP = /\s+|<\/html>|<!--[\s\S]*?-->/giy;
 
 function buildTag(artifactId: string, config: ReportConfig): string {
   const attributes = [
@@ -15,15 +16,18 @@ function buildTag(artifactId: string, config: ReportConfig): string {
   return `<script ${attributes.join(" ")}></script>`;
 }
 
-function lastBodyCloseIndex(html: string): number {
-  const matches = [...html.matchAll(BODY_CLOSE)];
-  return matches.at(-1)?.index ?? -1;
+function findPageBodyClose(html: string): Result<number> {
+  const last = [...html.matchAll(BODY_CLOSE)].at(-1);
+  if (!last) return { ok: false, reason: "no </body> tag" };
+  const tail = html.slice(last.index + last[0].length);
+  if (tail.replace(TRAILING_MARKUP, "") !== "") return { ok: false, reason: "content after the last </body> tag" };
+  return { ok: true, value: last.index };
 }
 
 export function injectReportScript(html: string, artifactId: string, config: ReportConfig): Result<string> {
   if (html.includes(`src="${SCRIPT_SRC}"`)) return { ok: true, value: html };
-  const index = lastBodyCloseIndex(html);
-  if (index === -1) return { ok: false, reason: "no </body> tag" };
-  const value = html.slice(0, index) + buildTag(artifactId, config) + html.slice(index);
+  const bodyClose = findPageBodyClose(html);
+  if (!bodyClose.ok) return bodyClose;
+  const value = html.slice(0, bodyClose.value) + buildTag(artifactId, config) + html.slice(bodyClose.value);
   return { ok: true, value };
 }
