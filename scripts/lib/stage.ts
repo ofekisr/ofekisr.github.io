@@ -17,15 +17,10 @@ export async function readArtifacts(root: string): Promise<ArtifactMeta[]> {
 
 async function injectIntoEntry(siteDir: string, artifact: ArtifactMeta, config: ReportConfig): Promise<AggregateWarning[]> {
   const entryPath = join(siteDir, artifact.id, artifact.entry);
-  const warn = (detail: string): AggregateWarning[] => [{ dir: artifact.id, reason: `${NOT_ADDED}: ${detail}` }];
-  try {
-    const result = injectReportScript(await readFile(entryPath, "utf8"), artifact.id, config);
-    if (!result.ok) return warn(result.reason);
-    await writeFile(entryPath, result.value);
-    return [];
-  } catch {
-    return warn("entry page unreadable");
-  }
+  const result = injectReportScript(await readFile(entryPath, "utf8"), artifact.id, config);
+  if (!result.ok) return [{ dir: artifact.id, reason: `${NOT_ADDED}: ${result.reason}` }];
+  await writeFile(entryPath, result.value);
+  return [];
 }
 
 export async function stageSite(

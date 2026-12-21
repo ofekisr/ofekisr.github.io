@@ -14,6 +14,11 @@ describe("readReportConfig", () => {
     expect(readReportConfig(env)).toEqual({ config: { endpoint: ENDPOINT, siteKey: KEY } });
   });
 
+  it("percent-encodes quotes so the endpoint is attribute-safe", () => {
+    const env = { REPORT_ENDPOINT: 'https://w.example/r"onload="x', TURNSTILE_SITE_KEY: KEY };
+    expect(readReportConfig(env).config?.endpoint).not.toContain('"');
+  });
+
   it("accepts http on localhost", () => {
     const endpoint = "http://localhost:8787/reports";
     const env = { REPORT_ENDPOINT: endpoint, TURNSTILE_SITE_KEY: KEY };

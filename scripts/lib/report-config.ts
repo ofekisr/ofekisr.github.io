@@ -13,10 +13,11 @@ const SITE_KEY_VAR = "TURNSTILE_SITE_KEY";
 const SITE_KEY_PATTERN = /^[\w-]+$/;
 const LOCAL_HOSTNAME = "localhost";
 
-function isAllowedEndpoint(endpoint: string): boolean {
+function parseAllowedEndpoint(endpoint: string): URL | undefined {
   const url = URL.parse(endpoint);
-  if (!url) return false;
-  return url.protocol === "https:" || (url.protocol === "http:" && url.hostname === LOCAL_HOSTNAME);
+  if (!url) return undefined;
+  const isAllowed = url.protocol === "https:" || (url.protocol === "http:" && url.hostname === LOCAL_HOSTNAME);
+  return isAllowed ? url : undefined;
 }
 
 function skip(reason: string): ReportConfigResult {
@@ -29,7 +30,8 @@ export function readReportConfig(env: NodeJS.ProcessEnv): ReportConfigResult {
   if (!endpoint && !siteKey) return {};
   if (!endpoint) return skip(`${ENDPOINT_VAR} is not set`);
   if (!siteKey) return skip(`${SITE_KEY_VAR} is not set`);
-  if (!isAllowedEndpoint(endpoint)) return skip(`${ENDPOINT_VAR} must be https, or http on ${LOCAL_HOSTNAME}`);
+  const url = parseAllowedEndpoint(endpoint);
+  if (!url) return skip(`${ENDPOINT_VAR} must be https, or http on ${LOCAL_HOSTNAME}`);
   if (!SITE_KEY_PATTERN.test(siteKey)) return skip(`${SITE_KEY_VAR} has invalid characters`);
-  return { config: { endpoint, siteKey } };
+  return { config: { endpoint: url.href, siteKey } };
 }

@@ -2,6 +2,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { aggregate } from "../lib/aggregate.ts";
+import type { AggregateWarning } from "../lib/types.ts";
 import { ARTIFACTS_FILE, readArtifacts, SITE_DIR, stageSite } from "../lib/stage.ts";
 import { makeRoot, validMeta, writeArtifactDir } from "./fixtures.ts";
 
@@ -41,7 +42,10 @@ describe("stageSite", () => {
     const config = { endpoint: "https://w.example/reports", siteKey: "0xKEY" };
     const PAGE = "<body><p>x</p></body>";
 
-    async function stageGood(files: Record<string, string>, entry?: string) {
+    async function stageGood(
+      files: Record<string, string>,
+      entry?: string,
+    ): Promise<{ siteDir: string; warnings: AggregateWarning[] }> {
       await writeArtifactDir(root, "good", validMeta("good", entry ? { entry } : {}));
       for (const [name, content] of Object.entries(files)) await writeFile(join(root, "good", name), content);
       await writeFile(join(root, ARTIFACTS_FILE), JSON.stringify(await aggregate(root, new Date())));
