@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createBotCheck, sendReport } from "../../assets/report/api.js";
+import { sendReport } from "../../assets/report/api.js";
 import { toPayload, reportablePageUrl, validateForm } from "../../assets/report/payload.js";
 import { STRINGS, pickLang } from "../../assets/report/strings.js";
 
@@ -136,6 +136,18 @@ describe("sendReport", () => {
     expect(result).toEqual({ ok: false, reason: "failed" });
   });
 
+  it("gives up after 40 seconds", async () => {
+    const controller = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+    const stalled: typeof fetch = (_url, init) =>
+      new Promise((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
+    const pending = sendReport(endpoint, payload, stalled);
+    expect(timeout).toHaveBeenCalledExactlyOnceWith(40_000);
+    controller.abort();
+    expect(await pending).toEqual({ ok: false, reason: "failed" });
+    timeout.mockRestore();
+  });
+
   it.each([
     ["another host", { url: "https://github.com.evil.example/1" }],
     ["a script URL", { url: "javascript:alert(1)" }],
@@ -155,15 +167,17 @@ describe("createBotCheck", () => {
   interface WidgetOptions {
     callback: (token: string) => void;
     "expired-callback": () => void;
-    "error-callback": () => boolean;
+    "error-callback": (code: string) => boolean;
+    theme: string;
   }
   interface FakeScript {
     src: string;
-    onload: () => void;
-    onerror: () => void;
+    onload: (() => void) | null;
+    onerror: (() => void) | null;
     remove: () => void;
   }
 
+  let createBotCheck: typeof import("../../assets/report/api.js").createBotCheck;
   const container = {} as HTMLElement;
   const scripts: FakeScript[] = [];
   const turnstile = { render: vi.fn((_container: HTMLElement, _options: WidgetOptions) => "widget"), reset: vi.fn() };
@@ -176,13 +190,16 @@ describe("createBotCheck", () => {
 
   const start = async (): Promise<Awaited<ReturnType<typeof createBotCheck>>> => {
     const pending = createBotCheck(container, "site-key");
-    scripts.at(-1)?.onload();
+    scripts.at(-1)?.onload?.();
     return pending;
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    vi.resetModules();
+    ({ createBotCheck } = await import("../../assets/report/api.js"));
     scripts.length = 0;
     vi.clearAllMocks();
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.stubGlobal("window", { turnstile });
     vi.stubGlobal("document", {
       createElement: () => ({ remove: vi.fn() }),
@@ -192,12 +209,13 @@ describe("createBotCheck", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
   it("rejects when the script fails to load, and a later call loads it again", async () => {
     const failed = createBotCheck(container, "site-key");
-    scripts[0]?.onerror();
+    scripts[0]?.onerror?.();
     await expect(failed).rejects.toThrow();
     await start();
     expect(scripts).toHaveLength(2);
@@ -226,8 +244,68 @@ describe("createBotCheck", () => {
   it("rejects a waiting getToken when the widget reports an error", async () => {
     const token = (await start()).getToken();
     const outcome = expect(token).rejects.toThrow();
-    expect(widget()["error-callback"]()).toBe(true);
+    expect(widget()["error-callback"]("300010")).toBe(true);
     await outcome;
+    expect(console.warn).toHaveBeenCalledWith(expect.any(String), "300010");
+  });
+
+  it("rejects at once when the error came before getToken", async () => {
+    const botCheck = await start();
+    widget()["error-callback"]("300010");
+    vi.useFakeTimers();
+    await expect(botCheck.getToken()).rejects.toThrow();
+  });
+
+  it("succeeds with a new token after an error and a reset", async () => {
+    const botCheck = await start();
+    widget()["error-callback"]("300010");
+    botCheck.reset();
+    const token = botCheck.getToken();
+    widget().callback("new");
+    expect(await token).toBe("new");
+  });
+
+  it("returns a token that arrives after an error without a reset", async () => {
+    const botCheck = await start();
+    widget()["error-callback"]("300010");
+    widget().callback("recovered");
+    expect(await botCheck.getToken()).toBe("recovered");
+  });
+
+  it.each(["before", "after"])("rejects at once when the error repeats after a reset, %s getToken", async (order) => {
+    const botCheck = await start();
+    widget()["error-callback"]("300010");
+    botCheck.reset();
+    vi.useFakeTimers();
+    if (order === "before") widget()["error-callback"]("300010");
+    const outcome = expect(botCheck.getToken()).rejects.toThrow();
+    if (order === "after") widget()["error-callback"]("300010");
+    await outcome;
+  });
+
+  it("stops waiting for the script after 15 seconds, ignores it later, and can load it again", async () => {
+    vi.useFakeTimers();
+    let isSettled = false;
+    const stalled = createBotCheck(container, "site-key");
+    const outcome = expect(stalled.finally(() => { isSettled = true; })).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(isSettled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await outcome;
+    const retry = createBotCheck(container, "site-key");
+    expect(scripts).toHaveLength(2);
+    scripts[0]?.onerror?.();
+    const sameLoad = createBotCheck(container, "site-key");
+    expect(scripts).toHaveLength(2);
+    scripts[1]?.onload?.();
+    await expect(Promise.all([retry, sameLoad])).resolves.toHaveLength(2);
+  });
+
+  it("passes the theme to the widget", async () => {
+    const pending = createBotCheck(container, "site-key", "dark");
+    scripts.at(-1)?.onload?.();
+    await pending;
+    expect(widget().theme).toBe("dark");
   });
 
   it("rejects when no token arrives in time", async () => {

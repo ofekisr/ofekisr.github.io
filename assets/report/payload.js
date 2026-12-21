@@ -7,7 +7,7 @@
  */
 
 /** @type {readonly ReportType[]} */
-const REPORT_TYPES = ["bug", "incorrect-data", "missing-data", "enhancement"];
+export const REPORT_TYPES = ["bug", "incorrect-data", "missing-data", "enhancement"];
 const MIN_DETAILS_LENGTH = 10;
 const MAX_DETAILS_LENGTH = 2000;
 const MAX_SOURCE_LENGTH = 500;

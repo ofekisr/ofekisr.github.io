@@ -1,11 +1,12 @@
 import { createBotCheck, sendReport } from "./api.js";
-import { toPayload, validateForm } from "./payload.js";
+import { REPORT_TYPES, toPayload, validateForm } from "./payload.js";
 import { STRINGS, pickLang } from "./strings.js";
 import { STYLES } from "./styles.js";
 
 /**
  * @typedef {import("./api.js").BotCheck} BotCheck
  * @typedef {import("./api.js").SendResult} SendResult
+ * @typedef {import("./api.js").Theme} Theme
  * @typedef {import("./payload.js").FormValues} FormValues
  * @typedef {import("./strings.js").ReportStrings} ReportStrings
  * @typedef {import("./strings.js").StringKey} StringKey
@@ -19,10 +20,12 @@ const STATUS_ID = "status";
 const TITLE_ID = "title";
 const BOT_CHECK_SLOT = "bot-check";
 const THEME_ATTRIBUTE = "data-theme";
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const ICON_VIEW_BOX = "0 0 24 24";
+const SPEECH_BUBBLE_ALERT_PATH = "M3 4h18v13h-8l-5 4v-4H3zM12 7.5v3.5M12 14h.01";
 const EMPTY_OPTION_LABEL = "—";
 const ISOLATED_EVENTS = ["keydown", "keyup", "keypress", "wheel"];
-/** @type {readonly StringKey[]} */
-const TYPE_OPTIONS = ["bug", "incorrect-data", "missing-data", "enhancement"];
 /** @type {Record<keyof Fields, StringKey>} */
 const INVALID_MESSAGES = { type: "invalidType", details: "invalidDetails", source: "invalidSource" };
 
@@ -39,14 +42,31 @@ function create(tag, props = {}, ...children) {
   return element;
 }
 
+/** @returns {SVGSVGElement} */
+function createIcon() {
+  const icon = document.createElementNS(SVG_NAMESPACE, "svg");
+  icon.setAttribute("viewBox", ICON_VIEW_BOX);
+  icon.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(SVG_NAMESPACE, "path");
+  path.setAttribute("d", SPEECH_BUBBLE_ALERT_PATH);
+  icon.append(path);
+  return icon;
+}
+
+/** @param {string} label @returns {HTMLButtonElement} */
+function createTab(label) {
+  const props = { type: /** @type {const} */ ("button"), className: "tab", title: label, ariaLabel: label, ariaHasPopup: "dialog" };
+  return create("button", props, create("span", {}, label), createIcon());
+}
+
 /** @param {ReportStrings} strings @returns {Fields} */
 function createFields(strings) {
   const empty = create("option", { value: "" }, EMPTY_OPTION_LABEL);
-  const options = TYPE_OPTIONS.map((type) => create("option", { value: type }, strings[type]));
+  const options = REPORT_TYPES.map((type) => create("option", { value: type }, strings[type]));
   const fields = {
     type: create("select", { required: true, autofocus: true }, empty, ...options),
-    details: create("textarea", { required: true, rows: 4, dir: "auto" }),
-    source: create("input", { type: "text", dir: "auto", autocomplete: "off" }),
+    details: create("textarea", { required: true, rows: 4 }),
+    source: create("input", { type: "text", autocomplete: "off" }),
   };
   Object.values(fields).forEach((field) => field.setAttribute("aria-describedby", STATUS_ID));
   return fields;
@@ -71,7 +91,7 @@ function createForm(strings) {
 /** @param {ReportStrings} strings @param {string} lang @returns {View} */
 function createView(strings, lang) {
   const parts = createForm(strings);
-  const tab = create("button", { type: "button", className: "tab", ariaHasPopup: "dialog" }, strings.open);
+  const tab = createTab(strings.open);
   const close = create("button", { type: "button", className: "close", ariaLabel: strings.close }, "×");
   const status = create("p", { id: STATUS_ID, className: "status", ariaLive: "polite" });
   const header = create("div", { className: "header" }, create("h2", { id: TITLE_ID }, strings.open), close);
@@ -135,12 +155,20 @@ function showResult(view, strings, result) {
   if (view.dialog.open) link.focus();
 }
 
-/** @param {HTMLElement} container @param {string} siteKey */
-function createLazyBotCheck(container, siteKey) {
+/** @param {HTMLElement} element @returns {Theme} */
+function effectiveTheme(element) {
+  const schemes = getComputedStyle(element).colorScheme.split(" ");
+  if (!schemes.includes("dark")) return "light";
+  if (!schemes.includes("light")) return "dark";
+  return window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
+}
+
+/** @param {View} view @param {string} siteKey */
+function createLazyBotCheck({ botCheckBox, panel }, siteKey) {
   /** @type {Promise<BotCheck> | undefined} */
   let loading;
   return () => {
-    loading ??= createBotCheck(container, siteKey).catch((error) => {
+    loading ??= createBotCheck(botCheckBox, siteKey, effectiveTheme(panel)).catch((error) => {
       loading = undefined;
       throw error;
     });
@@ -160,8 +188,8 @@ async function submitReport({ artifactId, endpoint }, loadBotCheck, values) {
     } finally {
       botCheck.reset();
     }
-  } catch {
-    return result;
+  } catch (error) {
+    console.warn("Report was not completed", error);
   }
   return result;
 }
@@ -181,7 +209,7 @@ async function handleSubmit(view, strings, submit) {
 
 /** @param {View} view @param {ReportStrings} strings @param {ReportConfig} config */
 function connect(view, strings, config) {
-  const loadBotCheck = createLazyBotCheck(view.botCheckBox, config.siteKey);
+  const loadBotCheck = createLazyBotCheck(view, config.siteKey);
   view.tab.addEventListener("click", () => {
     view.dialog.showModal();
     loadBotCheck().catch(() => undefined);
