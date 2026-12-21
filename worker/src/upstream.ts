@@ -7,14 +7,22 @@ export interface Env {
   GITHUB_TOKEN: string;
   TURNSTILE_SECRET: string;
   REPORT_LIMITER: RateLimit;
+  SHARED_REPORT_LIMITER: RateLimit;
+}
+
+export interface TurnstileVerdict {
+  success: boolean;
+  errorCodes: string[] | undefined;
 }
 
 export class UpstreamError extends Error {
   readonly upstreamStatus: number | undefined;
+  readonly turnstileErrorCodes: string[] | undefined;
 
-  constructor(upstreamStatus?: number) {
+  constructor(upstreamStatus?: number, turnstileErrorCodes?: string[]) {
     super("upstream_unavailable");
     this.upstreamStatus = upstreamStatus;
+    this.turnstileErrorCodes = turnstileErrorCodes;
   }
 }
 
@@ -25,7 +33,7 @@ const GITHUB_USER_AGENT = "ofek-israel-catalog-reports";
 const GITHUB_API_VERSION = "2022-11-28";
 const HTTP_UNPROCESSABLE = 422;
 
-const turnstileSchema = z.object({ success: z.boolean() });
+const turnstileSchema = z.object({ success: z.boolean(), "error-codes": z.array(z.string()).optional() });
 const catalogSchema = z.object({
   artifacts: z.array(z.object({ id: z.string(), title: z.string(), version: z.string() })),
 });
@@ -61,11 +69,16 @@ const postToGithub = (path: string, payload: unknown, env: Env, fetcher: typeof 
     fetcher,
   );
 
-export async function verifyTurnstile(token: string, ip: string, env: Env, fetcher: typeof fetch): Promise<boolean> {
+const readRefusalCodes = async (response: Response): Promise<string[] | undefined> =>
+  turnstileSchema.safeParse(await response.json().catch(() => undefined)).data?.["error-codes"];
+
+export async function verifyTurnstile(token: string, ip: string, env: Env, fetcher: typeof fetch): Promise<TurnstileVerdict> {
   const form = new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token });
   if (ip) form.set("remoteip", ip);
   const response = await send(TURNSTILE_URL, { method: "POST", body: form }, fetcher);
-  return (await readJson(response, turnstileSchema)).success;
+  if (!response.ok) throw new UpstreamError(response.status, await readRefusalCodes(response));
+  const verdict = await readJson(response, turnstileSchema);
+  return { success: verdict.success, errorCodes: verdict["error-codes"] };
 }
 
 export async function findArtifact(id: string, env: Env, fetcher: typeof fetch): Promise<CatalogArtifact | undefined> {

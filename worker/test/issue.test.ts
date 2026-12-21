@@ -47,6 +47,16 @@ describe("buildIssue", () => {
     expect(issue.title).toBe("[country-atlas] מידע שגוי: first line second line third");
   });
 
+  it("keeps tabs in the body so pasted columns stay apart", () => {
+    const issue = buildIssue(withDetails("1948\t650000"), artifact);
+    expect(issue.body).toContain("```text\n1948\t650000\n```");
+  });
+
+  it("turns tabs in the title into spaces", () => {
+    const issue = buildIssue(withDetails("1948\t650000"), artifact);
+    expect(issue.title).toBe("[country-atlas] מידע שגוי: 1948 650000");
+  });
+
   it("strips control and bidi characters from title and body", () => {
     const dirty = "a\u0000b\u0007c\u202Ed\u2066e\u2069f\ng";
     const issue = buildIssue(withDetails(dirty), artifact);

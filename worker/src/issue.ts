@@ -15,8 +15,9 @@ export interface IssueDraft {
 const TITLE_EXCERPT_LENGTH = 60;
 const MIN_FENCE_LENGTH = 3;
 const BACKTICK_RUN = /`+/g;
+const TITLE_BREAKS = /[\t\n]/g;
 const VISITOR_LABEL = "visitor-report";
-const UNSAFE_CHARACTERS = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g;
+const UNSAFE_CHARACTERS = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g;
 
 const TYPE_NAMES_HE: Record<ReportType, string> = {
   bug: "תקלה",
@@ -36,7 +37,7 @@ export function toInertBlock(text: string): string {
 }
 
 const buildTitle = (report: Report): string => {
-  const flattened = sanitize(report.details).replaceAll("\n", " ");
+  const flattened = sanitize(report.details).replace(TITLE_BREAKS, " ");
   const excerpt = Array.from(flattened).slice(0, TITLE_EXCERPT_LENGTH).join("");
   return `[${report.artifactId}] ${TYPE_NAMES_HE[report.type]}: ${excerpt}`;
 };

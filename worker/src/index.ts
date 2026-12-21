@@ -6,6 +6,7 @@ export type { Env };
 
 const REPORTS_PATH = "/reports";
 const MAX_BODY_LENGTH = 20_000;
+const SHARED_LIMIT_KEY = "all-visitors";
 const PREFLIGHT_MAX_AGE_SECONDS = "86400";
 const HTTP_CREATED = 201;
 const HTTP_NO_CONTENT = 204;
@@ -32,6 +33,7 @@ interface LogEntry {
   outcome: string;
   artifactId?: string;
   upstreamStatus?: number;
+  turnstileErrorCodes?: string[];
 }
 
 const corsHeaders = (request: Request, env: Env): Headers => {
@@ -71,15 +73,27 @@ const parseReport = async (request: Request, env: Env): Promise<Report> => {
   }
 };
 
+const assertWithinLimit = async (limiter: RateLimit, key: string): Promise<void> => {
+  const { success } = await limiter.limit({ key });
+  if (!success) throw new RequestError(HTTP_TOO_MANY_REQUESTS, "rate_limited");
+};
+
+const assertHuman = async (token: string, ip: string, env: Env, fetcher: typeof fetch, log: LogEntry): Promise<void> => {
+  const { success, errorCodes } = await verifyTurnstile(token, ip, env, fetcher);
+  if (success) return;
+  log.turnstileErrorCodes = errorCodes;
+  throw new RequestError(HTTP_FORBIDDEN, "bot_check_failed");
+};
+
 const submitReport = async (request: Request, env: Env, fetcher: typeof fetch, log: LogEntry): Promise<string> => {
   const ip = request.headers.get("CF-Connecting-IP") ?? "";
-  const { success } = await env.REPORT_LIMITER.limit({ key: ip });
-  if (!success) throw new RequestError(HTTP_TOO_MANY_REQUESTS, "rate_limited");
+  await assertWithinLimit(env.REPORT_LIMITER, ip);
   const report = await parseReport(request, env);
   log.artifactId = report.artifactId;
-  if (!(await verifyTurnstile(report.turnstileToken, ip, env, fetcher))) throw new RequestError(HTTP_FORBIDDEN, "bot_check_failed");
+  await assertHuman(report.turnstileToken, ip, env, fetcher, log);
   const artifact = await findArtifact(report.artifactId, env, fetcher);
   if (!artifact) throw new RequestError(HTTP_BAD_REQUEST, "unknown_artifact");
+  await assertWithinLimit(env.SHARED_REPORT_LIMITER, SHARED_LIMIT_KEY);
   return createIssue(buildIssue(report, artifact), report.artifactId, env, fetcher);
 };
 
@@ -103,6 +117,7 @@ const failureOf = (error: unknown, log: LogEntry): RequestError => {
   if (error instanceof RequestError) return error;
   if (error instanceof UpstreamError) {
     log.upstreamStatus = error.upstreamStatus;
+    log.turnstileErrorCodes = error.turnstileErrorCodes;
     return new RequestError(HTTP_BAD_GATEWAY, "upstream_unavailable");
   }
   return new RequestError(HTTP_INTERNAL_ERROR, "internal_error");

@@ -46,6 +46,7 @@ const makeEnv = (success = true): Env => ({
   GITHUB_TOKEN: TOKEN,
   TURNSTILE_SECRET: "turnstile-secret",
   REPORT_LIMITER: { limit: async () => ({ success }) },
+  SHARED_REPORT_LIMITER: { limit: async () => ({ success: true }) },
 });
 
 const validReport = {
@@ -223,11 +224,44 @@ describe("handleRequest validation", () => {
   });
 });
 
+describe("handleRequest shared limit", () => {
+  const withSharedLimit = (success: boolean) => {
+    const limit = vi.fn(async (_options: { key: string }) => ({ success }));
+    return { limit, env: { ...makeEnv(), SHARED_REPORT_LIMITER: { limit } } satisfies Env };
+  };
+
+  it("answers 429 without a GitHub call when exceeded", async () => {
+    const { response, body, calls } = await run(post(validReport), {}, withSharedLimit(false).env);
+    expect(response.status).toBe(429);
+    expect(body).toEqual({ error: "rate_limited" });
+    expect(response.headers.get("access-control-allow-origin")).toBe(HUB);
+    expect(keys(calls)).toEqual([TURNSTILE, CATALOG]);
+  });
+
+  it("uses the same key for every visitor", async () => {
+    const { limit, env } = withSharedLimit(true);
+    await run(post(validReport), {}, env);
+    await run(post(validReport, { "CF-Connecting-IP": "198.51.100.9" }), {}, env);
+    expect(limit).toHaveBeenCalledTimes(2);
+    expect(limit.mock.calls[0]).toEqual(limit.mock.calls[1]);
+  });
+
+  it.each<[string, Record<string, Handler>]>([
+    ["a failed bot check", { [TURNSTILE]: () => json({ success: false }) }],
+    ["an unknown artifact", { [CATALOG]: () => json({ artifacts: [] }) }],
+  ])("is not consumed by %s", async (_name, overrides) => {
+    const { limit, env } = withSharedLimit(true);
+    await run(post(validReport), overrides, env);
+    expect(limit).not.toHaveBeenCalled();
+  });
+});
+
 describe("handleRequest upstream failures", () => {
   const failures: [string, string, Handler][] = [
     ["Turnstile 500", TURNSTILE, () => json({}, 500)],
     ["Turnstile throw", TURNSTILE, () => Promise.reject(new Error("network"))],
     ["Turnstile garbage", TURNSTILE, () => json({ nope: true })],
+    ["Turnstile malformed error codes", TURNSTILE, () => json({ success: false, "error-codes": [1] })],
     ["catalog 500", CATALOG, () => json({}, 500)],
     ["catalog throw", CATALOG, () => Promise.reject(new Error("network"))],
     ["label 500", LABELS, () => json({}, 500)],
@@ -277,6 +311,39 @@ describe("handleRequest logging", () => {
     });
   });
 
+  it("logs only the Turnstile error codes on a failed bot check", async () => {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const verdict = { success: false, "error-codes": ["invalid-input-secret"], hostname: "visitor.example", messages: ["m"] };
+    const { response, body } = await run(post(validReport), { [TURNSTILE]: () => json(verdict) });
+    expect(response.status).toBe(403);
+    expect(body).toEqual({ error: "bot_check_failed" });
+    expect(JSON.parse(String(spy.mock.calls[0]?.[0]))).toEqual({
+      outcome: "bot_check_failed",
+      artifactId: "country-atlas",
+      turnstileErrorCodes: ["invalid-input-secret"],
+    });
+  });
+
+  it("logs the error codes when Turnstile refuses the secret with a 400", async () => {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const refusal = { success: false, "error-codes": ["invalid-input-secret"], messages: [] };
+    const { response, body } = await run(post(validReport), { [TURNSTILE]: () => json(refusal, 400) });
+    expect(response.status).toBe(502);
+    expect(body).toEqual({ error: "upstream_unavailable" });
+    expect(JSON.parse(String(spy.mock.calls[0]?.[0]))).toEqual({
+      outcome: "upstream_unavailable",
+      artifactId: "country-atlas",
+      upstreamStatus: 400,
+      turnstileErrorCodes: ["invalid-input-secret"],
+    });
+  });
+
+  it("does not log Turnstile error codes on success", async () => {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    await run(post(validReport), { [TURNSTILE]: () => json({ success: true, "error-codes": [] }) });
+    expect(JSON.parse(String(spy.mock.calls[0]?.[0]))).toEqual({ outcome: "created", artifactId: "country-atlas" });
+  });
+
   it.each([
     ["Turnstile malformed JSON", TURNSTILE, () => new Response("not json", { status: 200 })],
     ["GitHub malformed JSON", ISSUES, () => new Response("not json", { status: 201 })],
@@ -306,5 +373,15 @@ describe("wrangler.jsonc", () => {
     const config = JSON.parse(raw) as { observability: { enabled: boolean; logs: { invocation_logs: boolean } } };
     expect(config.observability.enabled).toBe(true);
     expect(config.observability.logs.invocation_logs).toBe(false);
+  });
+
+  it("limits each visitor to 5 and all visitors together to 10 reports a minute", () => {
+    const raw = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+    const config = JSON.parse(raw) as { ratelimits: { name: string; namespace_id: string; simple: unknown }[] };
+    expect(config.ratelimits.map(({ name, simple }) => ({ name, simple }))).toEqual([
+      { name: "REPORT_LIMITER", simple: { limit: 5, period: 60 } },
+      { name: "SHARED_REPORT_LIMITER", simple: { limit: 10, period: 60 } },
+    ]);
+    expect(new Set(config.ratelimits.map((limiter) => limiter.namespace_id)).size).toBe(2);
   });
 });
