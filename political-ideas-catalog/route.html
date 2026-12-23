@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מפלגת המחשבות: מסלול</title>
+<meta name="description" content="מסלול האזנה צעד אחר צעד בפודקאסט מפלגת המחשבות: פרק אחרי פרק, עד דרך אחרת לחשוב על השאלה.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alef:wght@400;700&family=Secular+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #000000;
+    --paper: #FBFBF8;
+    --ground: #8FA9C4;
+    --tool: #0B7A66;
+    --marker: #FFD60A;
+    --flag: #C4161C;
+    --muted: #4A4F57;
+    --step: 1.333;
+    --fs-0: 1.0625rem;
+    --fs-1: calc(var(--fs-0) * var(--step));
+    --fs-2: calc(var(--fs-1) * var(--step));
+    --fs-4: clamp(2.2rem, 6vw, 4.2rem);
+    --line: 2px solid var(--ink);
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); color: var(--ink); }
+  body {
+    margin: 0;
+    font-family: "Alef", "Arial Hebrew", sans-serif;
+    font-size: var(--fs-0);
+    line-height: 1.6;
+  }
+  .display { font-family: "Secular One", "Alef", sans-serif; font-weight: 400; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  .masthead {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 1.25rem clamp(1rem, 4vw, 3rem);
+    border-bottom: var(--line);
+  }
+  .masthead .brand { font-size: var(--fs-1); margin: 0; }
+  .masthead .brand a { text-decoration: none; }
+  .masthead nav { display: flex; gap: 1.25rem; font-size: 0.95rem; }
+  .masthead nav a { text-decoration: none; padding-bottom: 2px; display: inline-flex; align-items: center; }
+  .masthead nav a[aria-current="page"] { border-bottom: 4px solid var(--marker); }
+
+  .hero { padding: clamp(2rem, 6vw, 4.5rem) clamp(1rem, 4vw, 3rem) 1.5rem; max-width: 62rem; }
+  .flag { display: inline-flex; align-items: center; gap: .4rem; color: var(--flag); font-family: "Alef", sans-serif; font-weight: 700; font-size: .95rem; }
+  .flag::before { content: ""; width: .7rem; height: .7rem; border-radius: 50%; background: var(--flag); }
+  .review { border: 2px solid var(--flag); border-inline-start-width: 8px; padding: .75rem 1rem; color: var(--ink); background: #FFF5F5; }
+  .review strong { color: var(--flag); }
+  .hero .review { margin: 0 0 1.5rem; max-width: 46rem; font-size: var(--fs-0); }
+  .back { display: inline-block; margin-bottom: 1.25rem; min-height: 44px; }
+  .hero h1 { font-size: var(--fs-4); line-height: 1.1; margin: 0 0 1rem; }
+  .hero p { margin: 0; max-width: 38rem; color: var(--muted); font-size: var(--fs-1); line-height: 1.5; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(18rem, 26rem) 1fr;
+    gap: clamp(1.5rem, 4vw, 4rem);
+    padding: 1.5rem clamp(1rem, 4vw, 3rem) 4rem;
+    align-items: start;
+  }
+
+  .route { position: relative; list-style: none; margin: 0; padding: 0; }
+  .route svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .route path {
+    fill: none; stroke: var(--marker); stroke-width: 16; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .route.is-drawing path { transition: stroke-dashoffset 900ms cubic-bezier(.2,.7,.3,1); }
+
+  .station { position: relative; margin: 0 0 2.25rem; }
+  .station:last-child { margin-bottom: 0; }
+  .station button {
+    all: unset; cursor: pointer; display: grid; grid-template-columns: 3rem 1fr; gap: 1rem; align-items: start;
+    width: 100%;
+  }
+  .station .dot {
+    width: 3rem; height: 3rem; border-radius: 50%; border: var(--line); background: var(--paper);
+    display: grid; place-items: center; font-family: "Secular One", sans-serif; font-size: 1.25rem;
+    position: relative; z-index: 1;
+  }
+  .station.is-visited .dot { background: var(--marker); }
+  .station.is-current .dot { background: var(--ink); color: var(--paper); }
+  .station .role { display: block; font-size: 0.9rem; color: var(--muted); }
+  .station .q { display: block; font-size: var(--fs-1); line-height: 1.3; font-family: "Secular One", sans-serif; }
+  .station.is-current .q { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+  .station button:focus-visible .dot { outline: 3px solid var(--ink); outline-offset: 4px; }
+
+  .panel { border: var(--line); background: #FFFFFF; padding: clamp(1.25rem, 3vw, 2.5rem); max-width: 44rem; position: sticky; top: 1rem; }
+  .panel .where { font-size: 0.95rem; color: var(--muted); margin: 0 0 .5rem; }
+  .panel h2 { font-size: var(--fs-2); line-height: 1.2; margin: 0 0 .5rem; }
+  .panel .title { margin: 0 0 1.25rem; color: var(--muted); }
+  .panel .one-line { font-size: var(--fs-1); line-height: 1.45; margin: 0 0 1.5rem; }
+
+  .listen {
+    display: inline-flex; align-items: center; gap: .6rem; background: var(--ink); color: var(--paper);
+    text-decoration: none; padding: .75rem 1.25rem; font-family: "Secular One", sans-serif; font-size: 1.1rem;
+    min-height: 44px;
+  }
+  .listen svg { width: 1rem; height: 1rem; fill: currentColor; }
+
+  .swap { margin: 1.75rem 0; display: grid; gap: .35rem; }
+  .swap .from { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--ground); text-decoration-thickness: 3px; }
+  .swap .to { font-family: "Secular One", sans-serif; font-size: var(--fs-1); line-height: 1.35; }
+  .swap .to mark { background: linear-gradient(transparent 35%, var(--marker) 35%, var(--marker) 92%, transparent 92%); color: inherit; padding: 0 .15em; }
+
+  .points { margin: 0 0 1rem; padding: 0 1.25rem 0 0; }
+  .points li { margin-bottom: .5rem; }
+  details { margin: 0 0 1.5rem; }
+  summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+  details .points { margin-top: .5rem; }
+  details.full summary { font-family: "Secular One", sans-serif; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+  details.full .md { border-inline-start: 4px solid var(--marker); padding-inline-start: 1rem; max-width: 68ch; }
+  details.full .md h4 { margin: 1rem 0 .25rem; font-family: "Secular One", sans-serif; font-weight: 400; }
+  details.full .md p, details.full .md ul, details.full .md ol { margin: 0 0 .75rem; }
+  details.full .md li { margin-bottom: .3rem; }
+
+  .reflect { border-inline-start: 6px solid var(--tool); padding: .25rem 1rem; margin: 1.5rem 0; font-size: var(--fs-1); line-height: 1.4; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1.5rem 0 0; padding: 0; list-style: none; font-size: .9rem; }
+  .chips li { border: 1.5px solid var(--ink); padding: .1rem .6rem; border-radius: 999px; }
+
+  .next { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-top: var(--line); margin-top: 2rem; padding-top: 1.25rem; }
+  .next p { margin: 0; color: var(--muted); }
+  .next button {
+    font: inherit; font-family: "Secular One", sans-serif; background: var(--marker); border: var(--line);
+    padding: .6rem 1.1rem; cursor: pointer; min-height: 44px; flex-shrink: 0;
+  }
+
+  .gate { text-align: start; }
+  .gate p { font-size: var(--fs-1); }
+  .gate button { font: inherit; background: none; border: var(--line); padding: .6rem 1.1rem; cursor: pointer; min-height: 44px; }
+
+  .try { border: 2px dashed var(--ink); padding: 1.25rem; margin-top: 2rem; }
+  .try h3 { margin: 0 0 .5rem; font-family: "Secular One", sans-serif; font-weight: 400; }
+  .try p { margin: 0 0 .75rem; }
+  .follow { border: var(--line); border-inline-start-width: 10px; border-inline-start-color: var(--marker); padding: 1.25rem; margin-top: 1rem; }
+  .follow h3 { margin: 0 0 .25rem; font-family: "Secular One", sans-serif; font-weight: 400; font-size: 1rem; color: var(--muted); }
+  .follow-q { font-family: "Secular One", sans-serif; font-size: 1.3rem; line-height: 1.3; margin: 0 0 .5rem; }
+  .follow p { margin: 0 0 .75rem; }
+  .follow a { display: inline-flex; align-items: center; min-height: 44px; margin-inline-end: 1rem; }
+  .follow-go { background: var(--ink); color: var(--paper); text-decoration: none; padding: .5rem 1.1rem; font-family: "Secular One", sans-serif; }
+
+  @media (max-width: 52rem) {
+    .layout { grid-template-columns: 1fr; }
+    .panel { position: static; }
+    .masthead { flex-wrap: wrap; row-gap: .5rem; }
+    .masthead nav { flex: 1 0 100%; justify-content: space-between; gap: .5rem; }
+    .masthead nav a { min-height: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .route.is-drawing path { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <header class="masthead">
+    <p class="brand display"><a href="index.html">מפלגת המחשבות</a></p>
+    <nav aria-label="ניווט ראשי">
+      <a href="index.html">שאלות</a>
+      <a href="map.html">המפה</a>
+      <a href="index.html?lens=tool#tool-chips">ארגז כלים</a>
+      <a href="worldviews.html">ימין ושמאל</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <a class="back" href="index.html">כל השאלות</a>
+    <p class="review" id="route-review" hidden></p>
+    <h1 class="display" id="route-question"></h1>
+    <p id="route-intro"></p>
+  </section>
+
+  <main class="layout">
+    <ol class="route" id="route" aria-label="תחנות המסלול"></ol>
+    <article class="panel" id="panel" tabindex="-1"></article>
+  </main>
+
+<script src="md.js"></script>
+<script>
+const DEFAULT_ROUTE = "talk";
+let EPISODES = {};
+let ROUTE = [];
+let TRY_IT = null;
+let NEXT_ROUTE = null;
+
+const visited = new Set();
+let current = 0;
+let forced = new Set();
+
+const CAPSTONE_MIN_VISITED = 3;
+
+function canOpenStep(index, visitedSteps) {
+  const isCapstone = index === ROUTE.length - 1;
+  if (!isCapstone) return true;
+  return visitedSteps.size >= CAPSTONE_MIN_VISITED;
+}
+
+const routeEl = document.getElementById("route");
+const panelEl = document.getElementById("panel");
+
+function renderStations() {
+  routeEl.innerHTML = '<svg aria-hidden="true"><path id="marker"/></svg>';
+  ROUTE.forEach((s, i) => {
+    const li = document.createElement("li");
+    li.className = "station";
+    li.innerHTML = `<button type="button" aria-label="תחנה ${i + 1}: ${s.question}">
+        <span class="dot">${i + 1}</span>
+        <span><span class="role">${s.era ? `${s.era}, ` : ""}פרק ${labelOf(s.ep)}, ${s.role}</span><span class="q">${s.question}</span></span>
+      </button>`;
+    li.querySelector("button").addEventListener("click", () => select(i, true));
+    routeEl.appendChild(li);
+  });
+}
+
+function updateStations() {
+  routeEl.querySelectorAll(".station").forEach((li, i) => {
+    li.classList.toggle("is-current", i === current);
+    li.classList.toggle("is-visited", visited.has(i) && i !== current);
+    li.querySelector("button").setAttribute("aria-current", i === current ? "step" : "false");
+  });
+}
+
+function list(items) {
+  return `<ul class="points">${items.map(t => `<li>${t}</li>`).join("")}</ul>`;
+}
+
+function gateHtml(i) {
+  return `<div class="gate">
+      <p class="where">שלב ${i + 1} מתוך ${ROUTE.length}</p>
+      <h2 class="display">${ROUTE[i].question}</h2>
+      <p>הפרק הזה נשען על הפרקים שלפניו. כדאי להתחיל מהם.</p>
+      <button type="button" id="force">לפתוח בכל זאת</button>
+    </div>`;
+}
+
+function followHtml() {
+  if (!NEXT_ROUTE) return "";
+  return `<div class="follow"><h3>המסלול הבא</h3><p class="follow-q">${NEXT_ROUTE.question}</p><p>${NEXT_ROUTE.why}</p>
+      <a class="follow-go" href="route.html?id=${NEXT_ROUTE.id}">להמשיך למסלול הבא</a>
+      <a class="follow-map" href="map.html?route=${NEXT_ROUTE.id}">לראות אותו על המפה</a></div>`;
+}
+
+function labelOf(ep) {
+  return EPISODES[ep]?.label ?? ep;
+}
+
+function tryHtml() {
+  if (!TRY_IT) return "";
+  return `<div class="try"><h3>לנסות על נושא אחר</h3><p>${TRY_IT.text}</p>
+      <a class="listen" href="${TRY_IT.url}" target="_blank" rel="noopener">${playIcon()}פרק ${labelOf(TRY_IT.ep)} ביוטיוב</a></div>`;
+}
+
+function nextHtml(s, i) {
+  const label = `לשלב ${i + 2}`;
+  return `<div class="next">${s.why ? `<p>${s.why}</p>` : ""}<button type="button" id="go-next">${label}</button></div>`;
+}
+
+function summaryHtml(s) {
+  if (!EPISODES[s.ep]?.hasSummary) return "";
+  const isOpen = !s.points?.length;
+  return `<details class="full" data-ep="${s.ep}"${isOpen ? " open" : ""}><summary>התקציר המלא</summary><div class="md">טוען את התקציר...</div></details>`;
+}
+
+async function loadSummary(details) {
+  const box = details.querySelector(".md");
+  if (details.dataset.loaded) return;
+  details.dataset.loaded = "1";
+  const text = await fetch(`summaries/${details.dataset.ep}.md`).then(r => r.ok ? r.text() : null).catch(() => null);
+  box.innerHTML = text ? renderMarkdown(text) : "לא הצלחנו לטעון את התקציר. כדאי לנסות שוב.";
+}
+
+function stepHtml(i) {
+  const s = ROUTE[i];
+  const isLast = i === ROUTE.length - 1;
+  const next = isLast ? `${tryHtml()}${followHtml()}` : nextHtml(s, i);
+  return `
+    <p class="where">שלב ${i + 1} מתוך ${ROUTE.length}: ${s.role}</p>
+    <h2 class="display">${s.question}</h2>
+    <p class="title">פרק ${labelOf(s.ep)}: ${s.title}</p>
+    ${s.oneLine ? `<p class="one-line">${s.oneLine}</p>` : ""}
+    <a class="listen" href="${s.url}" target="_blank" rel="noopener">${playIcon()}לפרק ביוטיוב</a>
+    ${swapHtml(s)}
+    ${s.points?.length ? list(s.points) : ""}
+    ${moreHtml(s)}
+    ${summaryHtml(s)}
+    ${s.reflect ? `<p class="reflect">${s.reflect}</p>` : ""}
+    <ul class="chips">${s.chips.map(c => `<li>${c}</li>`).join("")}</ul>
+    ${next}`;
+}
+
+function swapHtml(s) {
+  if (!s.from || !s.to) return "";
+  return `<div class="swap"><span class="from">במקום: ${s.from}</span><span class="to"><mark>${s.to}</mark></span></div>`;
+}
+
+function moreHtml(s) {
+  return s.more?.length ? `<details><summary>עוד מהתקציר</summary>${list(s.more)}</details>` : "";
+}
+
+function playIcon() {
+  return '<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg>';
+}
+
+function select(i, moveFocus) {
+  current = i;
+  const isOpen = forced.has(i) || canOpenStep(i, visited);
+  if (isOpen) visited.add(i);
+  panelEl.innerHTML = isOpen ? stepHtml(i) : gateHtml(i);
+  bindPanel(i);
+  updateStations();
+  history.replaceState(null, "", `#ep-${ROUTE[i].ep}`);
+  if (moveFocus) focusPanel();
+}
+
+function bindPanel(i) {
+  const full = panelEl.querySelector("details.full");
+  if (full) {
+    full.addEventListener("toggle", () => full.open && loadSummary(full));
+    if (full.open) loadSummary(full);
+  }
+  panelEl.querySelector("#go-next")?.addEventListener("click", () => select(i + 1, true));
+  panelEl.querySelector("#force")?.addEventListener("click", () => { forced.add(i); select(i, true); });
+}
+
+function focusPanel() {
+  panelEl.focus({ preventScroll: true });
+  if (window.matchMedia("(max-width: 52rem)").matches) {
+    panelEl.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+  }
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+const WOBBLE_PX = 10;
+
+function markerPath() {
+  const box = routeEl.getBoundingClientRect();
+  const dots = [...routeEl.querySelectorAll(".dot")].map(d => {
+    const r = d.getBoundingClientRect();
+    return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top };
+  });
+  return dots.reduce((d, p, i) => {
+    if (i === 0) return `M${p.x} ${p.y}`;
+    const prev = dots[i - 1];
+    const mid = (prev.y + p.y) / 2;
+    const sway = i % 2 ? WOBBLE_PX : -WOBBLE_PX;
+    return `${d} C${prev.x + sway} ${mid} ${p.x - sway} ${mid} ${p.x} ${p.y}`;
+  }, "");
+}
+
+function drawMarker(animate) {
+  const path = document.getElementById("marker");
+  path.setAttribute("d", markerPath());
+  if (!animate || prefersReducedMotion()) return;
+  const length = path.getTotalLength();
+  path.style.strokeDasharray = length;
+  path.style.strokeDashoffset = length;
+  routeEl.classList.add("is-drawing");
+  requestAnimationFrame(() => requestAnimationFrame(() => { path.style.strokeDashoffset = 0; }));
+}
+
+function initialIndex() {
+  const ep = Number(location.hash.replace("#ep-", ""));
+  const found = ROUTE.findIndex(s => s.ep === ep);
+  return found === -1 ? 0 : found;
+}
+
+function renderHero(route) {
+  document.title = `מסלול: ${route.question}`;
+  document.getElementById("route-question").textContent = route.question;
+  document.getElementById("route-intro").textContent = route.intro || route.sub;
+  renderReview(route.review);
+}
+
+function renderReview(note) {
+  if (!note) return;
+  const el = document.getElementById("route-review");
+  el.innerHTML = `<strong>נדרשת בדיקה:</strong> ${note}`;
+  el.hidden = false;
+}
+
+function showMessage(text) {
+  panelEl.innerHTML = `<p>${text} <a href="index.html">לחזור לכל השאלות</a></p>`;
+}
+
+const TOPIC_PARTS = [["background", "רקע"], ["a", "צד א"], ["b", "צד ב"], ["bridge", "גשר"]];
+
+function seriesStep(ep, role, swap) {
+  const e = EPISODES[ep];
+  return { ep, role, question: e.title, title: `עונה ${e.season}${e.released ? `, ${e.released.slice(0, 4)}` : ""}`,
+    oneLine: e.description, url: e.url, chips: [], from: swap?.from, to: swap?.to };
+}
+
+function uniqueSteps(steps) {
+  const seen = new Set();
+  return steps.filter(s => EPISODES[s.ep] && !seen.has(s.ep) && seen.add(s.ep));
+}
+
+function toolSeries(tool) {
+  const ends = new Set([...tool.founder, ...tool.capstone]);
+  const rows = tool.rows.flatMap(r => r.episodes.filter(n => !ends.has(n)).map(n => ({ n, r })))
+    .sort((a, b) => a.n - b.n);
+  const steps = [
+    ...tool.founder.map(n => seriesStep(n, "הכלי מוצג", tool.rows.find(r => r.episodes.includes(n)))),
+    ...rows.map(({ n, r }) => seriesStep(n, "הכלי בפעולה", r)),
+    ...tool.capstone.map(n => seriesStep(n, "הכלי במלואו", tool.rows.find(r => r.episodes.includes(n)))),
+  ];
+  return { question: tool.question, intro: `ארגז הכלים, משפחה ${tool.letter}: ${tool.name}. כל הפרקים של הכלי, מהפרק שמציג אותו ועד הפרק שמסכם.`, steps: uniqueSteps(steps) };
+}
+
+function sideName(topic, key, fallback) {
+  return { a: topic.sides[0], b: topic.sides[1] }[key] || fallback;
+}
+
+function topicSeries(topic) {
+  const steps = TOPIC_PARTS.flatMap(([key, label]) => topic.parts[key].map(n => seriesStep(n, sideName(topic, key, label))));
+  const sides = topic.sides[0] ? `, ${topic.sides[0]} מול ${topic.sides[1]}` : "";
+  return { question: topic.name, intro: `נושא מהבאקטס, ${topic.when}${sides}. רקע, שני הצדדים, ואז הגשר.`, steps: uniqueSteps(steps) };
+}
+
+const DAO_CORE_MENTIONS = 3;
+
+function daoRole(d) {
+  if (d.mentions >= DAO_CORE_MENTIONS) return "הדאו במרכז";
+  if (!d.mentions) return "הרקליטוס: השורש היווני";
+  return "הדאו בדרך אגב";
+}
+
+function daoSeries(dao) {
+  const steps = dao.map(d => seriesStep(d.ep, daoRole(d)));
+  return { question: "הדאו: הכלים שהגיעו מהמזרח", intro: "כל הפרקים שבהם הדאו, היין־יאנג או הרקליטוס מופיעים בתקציר, לפי הסדר. בפרק 70 גודמן מסכם שהכלים של הפודקאסט יובאו מהמזרח, מהרקליטוס ומהתלמוד.", steps: uniqueSteps(steps) };
+}
+
+function mirrorSeries(mirror, topics) {
+  const fromTopics = (mirror.topics ?? []).flatMap(name => {
+    const topic = topics.find(t => t.name === name);
+    return topic ? topicSeries(topic).steps.map(st => ({ ...st, role: `${name.split(":")[1]?.trim() ?? name}: ${st.role}` })) : [];
+  });
+  const fromEps = (mirror.eps ?? []).map(n => seriesStep(n, mirror.name));
+  return { question: `מראה: ${mirror.name}`, intro: mirror.mirror, steps: uniqueSteps([...fromEps, ...fromTopics]) };
+}
+
+function findRoute(data, params) {
+  const mirror = data.mirrors?.mirrors.find(m => m.id === params.get("mirror"));
+  if (mirror) return mirrorSeries(mirror, data.topics);
+  if (params.get("series") === "dao" && data.dao?.length) return daoSeries(data.dao);
+  const tool = params.get("tool") && data.tools.find(t => t.letter === params.get("tool"));
+  if (tool) return toolSeries(tool);
+  const topic = params.get("topic") && data.topics.find(t => t.name === params.get("topic"));
+  if (topic) return topicSeries(topic);
+  const route = data.routes.find(r => r.id === (params.get("id") || DEFAULT_ROUTE));
+  return route?.isReady ? route : null;
+}
+
+async function init() {
+  const params = new URLSearchParams(location.search);
+  const data = await fetch("data.json").then(res => res.json()).catch(() => null);
+  if (!data) return showMessage("לא הצלחנו לטעון את המסלול. כדאי לרענן את העמוד.");
+  EPISODES = data.episodes;
+  const route = findRoute(data, params);
+  if (!route?.steps.length) return showMessage("המסלול הזה עוד בבנייה.");
+  ROUTE = route.steps;
+  TRY_IT = route.tryIt ? { ...route.tryIt, url: route.tryIt.url || EPISODES[route.tryIt.ep]?.url } : null;
+  const nextRoute = route.next && data.routes.find(r => r.id === route.next.id);
+  NEXT_ROUTE = nextRoute?.isReady ? { id: nextRoute.id, question: nextRoute.question, why: route.next.why } : null;
+  renderHero(route);
+  renderStations();
+  select(initialIndex(), false);
+  await document.fonts.ready;
+  drawMarker(true);
+  window.addEventListener("resize", () => drawMarker(false));
+}
+
+init();
+</script>
+</body>
+</html>

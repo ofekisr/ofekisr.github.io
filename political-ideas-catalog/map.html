@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מפלגת המחשבות: המפה</title>
+<meta name="description" content="מפת כל הנושאים בפודקאסט מפלגת המחשבות: רקע, שני הצדדים והגשר ביניהם, עם סינון לפי מטרה, מסלול וכלי חשיבה.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alef:wght@400;700&family=Secular+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #000000;
+    --paper: #FBFBF8;
+    --ground: #8FA9C4;
+    --side-a: #0B7A66;
+    --side-b: #7A3FC9;
+    --marker: #FFD60A;
+    --muted: #4A4F57;
+    --rule: #D9D9D4;
+    --step: 1.333;
+    --fs-0: 1.0625rem;
+    --fs-1: calc(var(--fs-0) * var(--step));
+    --fs-hero: clamp(2.2rem, 6vw, 4.2rem);
+    --line: 2px solid var(--ink);
+    --gutter: clamp(1rem, 4vw, 3rem);
+    --dot: 34px;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); color: var(--ink); }
+  body { margin: 0; font-family: "Alef", "Arial Hebrew", sans-serif; font-size: var(--fs-0); line-height: 1.6; }
+  .display { font-family: "Secular One", "Alef", sans-serif; font-weight: 400; }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  .masthead { display: flex; justify-content: space-between; align-items: baseline; padding: 1.25rem var(--gutter); border-bottom: var(--line); }
+  .masthead .brand { font-size: var(--fs-1); margin: 0; }
+  .masthead .brand a { text-decoration: none; }
+  .masthead nav { display: flex; gap: 1.25rem; font-size: .95rem; }
+  .masthead nav a { text-decoration: none; padding-bottom: 2px; display: inline-flex; align-items: center; }
+  .masthead nav a[aria-current="page"] { border-bottom: 4px solid var(--marker); }
+
+  .hero { padding: clamp(2rem, 5vw, 3.5rem) var(--gutter) 1.25rem; }
+  .hero h1 { font-size: var(--fs-hero); line-height: 1.1; margin: 0; max-width: 18ch; }
+
+  .doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 0 var(--gutter) 1.25rem; border: var(--line); }
+  .door { text-align: start; background: transparent; border: 0; padding: 1rem 1.25rem; cursor: pointer; min-height: 44px; }
+  .door + .door { border-inline-start: var(--line); }
+  .door b { display: block; font-family: "Secular One", sans-serif; font-weight: 400; font-size: var(--fs-1); line-height: 1.2; }
+  .door span { color: var(--muted); font-size: .95rem; }
+  .door[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .door[aria-pressed="true"] span { color: var(--paper); }
+
+  .lens { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: 0 var(--gutter) .75rem; }
+  .lens > span { color: var(--muted); margin-inline-end: .4rem; min-width: 4.5rem; }
+  .chip { background: transparent; border: var(--line); border-radius: 999px; padding: .25rem .85rem; cursor: pointer; min-height: 40px; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .chip.tool { min-width: 40px; font-family: "Secular One", sans-serif; }
+  .lens-note { padding: 0 var(--gutter); margin: 0 0 1rem; min-height: 1.6em; color: var(--muted); }
+  .lens-note a { font-family: "Secular One", sans-serif; color: var(--ink); }
+
+  .map-wrap { position: relative; margin: 0 var(--gutter) 4rem; }
+  .map-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 0; }
+  .map-line path { fill: none; stroke: var(--marker); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; }
+  .grid { position: relative; z-index: 1; }
+  .head, .row { display: grid; grid-template-columns: minmax(11rem, 1.3fr) repeat(4, 1fr); }
+  .head { position: sticky; top: 0; background: var(--paper); z-index: 3; border-bottom: var(--line); }
+  .head div { padding: .5rem .75rem; font-family: "Secular One", sans-serif; }
+  .head .c-background { border-top: 6px solid var(--ground); }
+  .head .c-a { border-top: 6px solid var(--side-a); }
+  .head .c-b { border-top: 6px solid var(--side-b); }
+  .head .c-bridge { border-top: 6px solid var(--marker); }
+  .row { border-bottom: 1px solid var(--rule); transition: opacity .2s; }
+  .row.is-dim { opacity: .28; }
+  .topic { background: none; border: 0; text-align: start; padding: .6rem .75rem; cursor: pointer; min-height: 44px; }
+  .topic b { display: block; font-weight: 700; line-height: 1.3; }
+  .topic span { font-size: .85rem; color: var(--muted); }
+  .topic:hover b { background: linear-gradient(transparent 60%, var(--marker) 60%, var(--marker) 92%, transparent 92%); }
+  .cell { display: flex; flex-wrap: wrap; gap: .3rem; align-content: center; padding: .5rem .6rem; }
+  .cell .lab { display: none; }
+  .dot { width: var(--dot); height: var(--dot); border-radius: 50%; border: 2px solid var(--ink); background: var(--paper); font-size: .78rem; font-weight: 700; cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; transition: opacity .2s; }
+  .c-a .dot { border-color: var(--side-a); }
+  .c-b .dot { border-color: var(--side-b); }
+  .dot:hover { background: var(--marker); }
+  .dot.is-dim { opacity: .25; }
+  .dot.is-lit { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .dot.on-route { background: var(--marker); border-color: var(--ink); color: var(--ink); }
+
+  dialog { border: var(--line); padding: 1.5rem; max-width: 36rem; width: calc(100% - 2rem); background: #FFFFFF; }
+  dialog::backdrop { background: rgba(0, 0, 0, .35); }
+  dialog h3 { margin: 0 0 .5rem; font-family: "Secular One", sans-serif; font-weight: 400; font-size: var(--fs-1); line-height: 1.3; }
+  dialog .meta { color: var(--muted); font-size: .95rem; margin: 0 0 .75rem; }
+  .series { list-style: none; margin: 0 0 1rem; padding: 0; }
+  .series li { padding: .4rem 0; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 4.5rem 1fr; gap: .5rem; }
+  .series .part { font-weight: 700; font-size: .9rem; }
+  .series button { background: none; border: 0; padding: 0; text-align: start; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .actions { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1rem; }
+  .actions a { display: inline-flex; align-items: center; background: var(--ink); color: var(--paper); text-decoration: none; padding: .6rem 1.1rem; font-family: "Secular One", sans-serif; min-height: 44px; }
+  .actions button { background: none; border: var(--line); padding: .5rem 1rem; cursor: pointer; min-height: 44px; }
+
+  @media (max-width: 52rem) {
+    :root { --dot: 44px; }
+    .chip { min-height: 44px; }
+    .chip.tool { min-width: 44px; }
+    .masthead { flex-wrap: wrap; row-gap: .5rem; }
+    .masthead nav { flex: 1 0 100%; justify-content: space-between; gap: .5rem; }
+    .masthead nav a { min-height: 44px; }
+    .doors { grid-template-columns: 1fr; }
+    .door + .door { border-inline-start: 0; border-top: var(--line); }
+    .head, .map-line { display: none; }
+    .row { grid-template-columns: 1fr; padding: .5rem 0; }
+    .cell { padding: .15rem .75rem; }
+    .cell:empty { display: none; }
+    .cell .lab { display: inline; font-size: .85rem; color: var(--muted); min-width: 3.2rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .row, .dot { transition: none; } }
+</style>
+</head>
+<body>
+  <header class="masthead">
+    <p class="brand display"><a href="index.html">מפלגת המחשבות</a></p>
+    <nav aria-label="ניווט ראשי">
+      <a href="index.html">שאלות</a>
+      <a href="map.html" aria-current="page">המפה</a>
+      <a href="index.html?lens=tool#tool-chips">ארגז כלים</a>
+      <a href="worldviews.html">ימין ושמאל</a>
+    </nav>
+  </header>
+
+  <main>
+  <section class="hero">
+    <h1 class="display">איך חיים יחד עם מי שחושב אחרת?</h1>
+  </section>
+
+  <div class="doors" role="group" aria-label="מטרות" id="doors"></div>
+
+  <div class="lens" role="group" aria-label="מסלולים" id="routes"><span>מסלול</span></div>
+  <div class="lens" role="group" aria-label="כלי חשיבה" id="tools"><span>כלי חשיבה</span></div>
+  <p class="lens-note" id="lens-note" aria-live="polite"></p>
+
+  <section class="map-wrap" aria-label="מפת הנושאים">
+    <svg class="map-line" id="map-line" aria-hidden="true"><path id="map-path" d=""/></svg>
+    <div class="grid">
+      <div class="head" aria-hidden="true">
+        <div>נושא</div><div class="c-background">רקע</div><div class="c-a">צד א</div><div class="c-b">צד ב</div><div class="c-bridge">גשר</div>
+      </div>
+      <div id="rows"></div>
+    </div>
+  </section>
+  </main>
+
+  <dialog id="topic-dialog" aria-labelledby="t-title">
+    <h3 id="t-title"></h3>
+    <p class="meta" id="t-meta"></p>
+    <ol class="series" id="t-series"></ol>
+    <div class="actions"><a id="t-start">להתחיל את הסדרה</a><button type="button" data-close>לסגור</button></div>
+  </dialog>
+
+  <dialog id="ep-dialog" aria-labelledby="e-title">
+    <h3 id="e-title"></h3>
+    <p class="meta" id="e-meta"></p>
+    <p id="e-desc"></p>
+    <div class="actions">
+      <a id="e-link" target="_blank" rel="noopener">לפרק ביוטיוב</a>
+      <button type="button" data-close>לסגור</button>
+    </div>
+  </dialog>
+
+<script>
+const PARTS = [["background", "רקע"], ["a", "צד א"], ["b", "צד ב"], ["bridge", "גשר"]];
+const DOOR_TEXT = {
+  hate: ["להוריד את הקיטוב", "פחות שנאה, לא פחות מחלוקת"],
+  disaster: ["למנוע אסון", "לעצור את המעגל לפני שהוא נסגר"],
+  connect: ["לחבר את הישראלים", "חיבור שאינו הסכמה"],
+};
+const state = { goal: null, tool: null, route: null };
+let DATA = null;
+
+function dotHtml(n) {
+  return `<button type="button" class="dot" data-ep="${n}" aria-label="פרק ${DATA.episodes[n].label}: ${DATA.episodes[n].title}">${DATA.episodes[n].label}</button>`;
+}
+
+function partLabel(topic, key) {
+  if (key === "a" && topic.sides[0]) return topic.sides[0];
+  if (key === "b" && topic.sides[1]) return topic.sides[1];
+  return PARTS.find(p => p[0] === key)[1];
+}
+
+function rowHtml(topic, index) {
+  const cells = PARTS.map(([key]) => {
+    const eps = topic.parts[key];
+    if (!eps.length) return `<div class="cell c-${key}"></div>`;
+    return `<div class="cell c-${key}"><span class="lab">${partLabel(topic, key)}</span>${eps.map(dotHtml).join("")}</div>`;
+  }).join("");
+  return `<div class="row" data-index="${index}">
+      <button type="button" class="topic" data-topic="${index}"><b>${topic.name}</b><span>${topic.when}${topic.sides[0] ? `, ${topic.sides[0]} מול ${topic.sides[1]}` : ""}</span></button>${cells}</div>`;
+}
+
+function doorsHtml() {
+  return DATA.goals.map(g => `<button type="button" class="door" data-goal="${g.id}" aria-pressed="false">
+      <b>${DOOR_TEXT[g.id][0]}</b><span>${DOOR_TEXT[g.id][1]}</span></button>`).join("");
+}
+
+function familyEpisodes(letter) {
+  const tool = DATA.tools.find(t => t.letter === letter);
+  return new Set([...tool.founder, ...tool.capstone, ...tool.rows.flatMap(r => r.episodes)]);
+}
+
+function routeEpisodes(id) {
+  return DATA.routes.find(r => r.id === id).steps.map(s => s.ep);
+}
+
+function applyGoal() {
+  const has = n => !state.goal || DATA.episodes[n].goals.includes(state.goal);
+  document.querySelectorAll(".row").forEach(row => {
+    row.classList.toggle("is-dim", !DATA.topics[row.dataset.index].episodes.some(has));
+  });
+  document.querySelectorAll(".dot").forEach(d => d.classList.toggle("is-dim", !has(Number(d.dataset.ep))));
+}
+
+function applyTool() {
+  const lit = state.tool ? familyEpisodes(state.tool) : new Set();
+  document.querySelectorAll(".dot").forEach(d => d.classList.toggle("is-lit", lit.has(Number(d.dataset.ep))));
+}
+
+function applyRoute() {
+  const eps = state.route ? routeEpisodes(state.route) : [];
+  document.querySelectorAll(".dot").forEach(d => d.classList.toggle("on-route", eps.includes(Number(d.dataset.ep))));
+  drawRoute(eps);
+}
+
+function center(el, box) {
+  const r = el.getBoundingClientRect();
+  return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top];
+}
+
+function drawRoute(eps) {
+  const box = document.getElementById("map-line").getBoundingClientRect();
+  const points = eps.map(n => document.querySelector(`.dot[data-ep="${n}"]`)).filter(Boolean).map(el => center(el, box));
+  document.getElementById("map-path").setAttribute("d", points.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join(" "));
+}
+
+function noteText() {
+  if (state.route) {
+    const r = DATA.routes.find(x => x.id === state.route);
+    const off = r.steps.filter(s => !document.querySelector(`.dot[data-ep="${s.ep}"]`)).map(s => s.ep);
+    return `${r.question} <a href="route.html?id=${r.id}">להתחיל את המסלול</a>${off.length ? ` (פרקים ${off.join(", ")} מחוץ למפה)` : ""}`;
+  }
+  if (state.tool) {
+    const t = DATA.tools.find(x => x.letter === state.tool);
+    return `${t.letter}. ${t.name}: ${t.question} <a href="route.html?tool=${encodeURIComponent(t.letter)}">להתחיל את הסדרה</a>`;
+  }
+  return "";
+}
+
+function setPressed(selector, attr, value) {
+  document.querySelectorAll(selector).forEach(b => b.setAttribute("aria-pressed", String(b.dataset[attr] === value)));
+}
+
+function toggle(key, value) {
+  state[key] = state[key] === value ? null : value;
+  setPressed(".door", "goal", state.goal);
+  setPressed(".chip.tool", "tool", state.tool);
+  setPressed(".chip.route", "route", state.route);
+  applyGoal(); applyTool(); applyRoute();
+  document.getElementById("lens-note").innerHTML = noteText();
+}
+
+function openEpisode(n) {
+  const e = DATA.episodes[n];
+  document.getElementById("e-title").textContent = `פרק ${e.label}: ${e.title}`;
+  document.getElementById("e-meta").textContent = `עונה ${e.season}${e.released ? `, ${e.released.slice(0, 4)}` : ""}`;
+  document.getElementById("e-desc").textContent = e.description;
+  document.getElementById("e-link").href = e.url;
+  document.getElementById("ep-dialog").showModal();
+}
+
+function openTopic(index) {
+  const t = DATA.topics[index];
+  document.getElementById("t-title").textContent = t.name;
+  document.getElementById("t-meta").textContent = t.when;
+  document.getElementById("t-series").innerHTML = PARTS.flatMap(([key]) => t.parts[key].map(n =>
+    `<li><span class="part">${partLabel(t, key)}</span><button type="button" data-ep="${n}">פרק ${DATA.episodes[n].label}: ${DATA.episodes[n].title}</button></li>`)).join("");
+  document.getElementById("t-start").href = `route.html?topic=${encodeURIComponent(t.name)}`;
+  document.getElementById("topic-dialog").showModal();
+}
+
+function bind() {
+  document.body.addEventListener("click", ev => {
+    const t = ev.target;
+    const door = t.closest(".door"), tool = t.closest(".chip.tool"), route = t.closest(".chip.route");
+    const topic = t.closest(".topic"), ep = t.closest("[data-ep]"), close = t.closest("[data-close]");
+    if (door) return toggle("goal", door.dataset.goal);
+    if (tool) return toggle("tool", tool.dataset.tool);
+    if (route) return toggle("route", route.dataset.route);
+    if (topic) return openTopic(Number(topic.dataset.topic));
+    if (close) return close.closest("dialog").close();
+    if (ep) { t.closest("dialog")?.close(); openEpisode(Number(ep.dataset.ep)); }
+  });
+  window.addEventListener("resize", applyRoute);
+}
+
+function render() {
+  document.getElementById("doors").innerHTML = doorsHtml();
+  document.getElementById("rows").innerHTML = DATA.topics.map(rowHtml).join("");
+  document.getElementById("routes").insertAdjacentHTML("beforeend", DATA.routes.map(r =>
+    `<button type="button" class="chip route" data-route="${r.id}" aria-pressed="false">${r.question}</button>`).join(""));
+  document.getElementById("tools").insertAdjacentHTML("beforeend", DATA.tools.map(t =>
+    `<button type="button" class="chip tool" data-tool="${t.letter}" aria-pressed="false" title="${t.name}" aria-label="${t.letter}: ${t.name}">${t.letter}</button>`).join(""));
+}
+
+async function init() {
+  DATA = await fetch("data.json").then(res => res.json()).catch(() => null);
+  if (!DATA) {
+    document.getElementById("rows").textContent = "לא הצלחנו לטעון את המפה. כדאי לרענן את העמוד.";
+    return;
+  }
+  render();
+  bind();
+  const id = new URLSearchParams(location.search).get("route");
+  await document.fonts.ready;
+  if (id && DATA.routes.some(r => r.id === id)) toggle("route", id);
+}
+
+init();
+</script>
+</body>
+</html>
