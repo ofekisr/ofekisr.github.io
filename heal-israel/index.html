@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>איחוי ישראל — מפת התוכנית</title>
+<meta name="description" content="מפת תוכנית לריפוי הקיטוב בישראל: מצע עובדות, ריפוי והבנה, שכנוע, ביחד באמת">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="he_IL">
+<meta property="og:title" content="איחוי ישראל — מפת התוכנית">
+<meta property="og:description" content="לא משכנעים. קודם מרפאים. מפת תוכנית לריפוי הקיטוב בישראל.">
+<meta property="og:url" content="https://ofekisr.github.io/heal-israel/">
+<meta property="og:image" content="https://ofekisr.github.io/heal-israel/preview.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/overview.css">
+<link rel="stylesheet" href="css/map.css">
+<link rel="stylesheet" href="css/panel.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<div class="wrap">
+<div class="pin">
+<h1 class="ttl">איחוי ישראל</h1>
+<div class="bar-actions"><button class="btn main" id="toMap" type="button">למפה המלאה</button><button class="btn" id="toOv" type="button" hidden>חזרה למבט על</button></div>
+</div>
+<footer class="foot">v2.17 · 23-12-26 · אופק ישראל</footer>
+<header class="hero" id="hero">
+<div class="claim">לא משכנעים. קודם מרפאים.</div>
+<p>מסע משני הצדדים אל "ביחד באמת". כל שכבה היא מסילה לאורך הדרך, לוחצים כדי להיכנס.</p>
+</header>
+<section id="overview" aria-label="מבט על"><div class="ov" id="ov"></div></section>
+<section id="mapv" hidden aria-label="המפה המלאה">
+<div class="mapgrid">
+<div>
+<div class="legend"><span><i style="background:var(--built)"></i>בנוי</span><span><i style="background:var(--partial)"></i>חלקי</span><span><i style="background:var(--planned)"></i>מתוכנן</span><span>מלבן: כלי או תוצר · קפסולה: עבודה או מנגנון</span><button class="btn" id="allOpen" type="button" style="min-height:34px;padding:2px 12px">לפתוח הכול</button></div>
+<div id="lanes"></div>
+</div>
+<aside class="panel" id="panel" aria-live="polite"><div class="empty">בוחרים כרטיס כדי לראות מה הוא עושה ומה עוד פתוח.</div></aside>
+</div>
+</section>
+</div>
+</body>
+</html>
