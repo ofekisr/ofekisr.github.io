@@ -1,7 +1,8 @@
+import { isShownBySite } from "./report/frame.js";
 import { mountReport } from "./report/view.js";
 
 function start() {
-  if (window.self !== window.top) return;
+  if (!isShownBySite(window)) return;
   /** @type {HTMLScriptElement | null} */
   const tag = document.querySelector("script[data-artifact-id]");
   const { artifactId, endpoint, siteKey } = tag?.dataset ?? {};

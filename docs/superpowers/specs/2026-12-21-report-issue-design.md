@@ -65,7 +65,7 @@ This is also the place for future shared behavior.
 - **Language:** Hebrew or English, from the page's `lang`.
 - **Placement:** a slim tab at mid-height on the left edge. The bottom is taken: `country-atlas` has bottom bars and `political-timeline` has a floating button and a bottom sheet.
 - **Isolation:** Shadow DOM, so artifact and form styles cannot affect each other. Native `<dialog>` for focus and Escape handling.
-- **Previews:** does nothing inside an iframe, so it stays out of the hub's hover previews.
+- **Frames:** appears when the artifact is opened directly or framed by the hub itself. It does nothing inside a sandboxed preview or a frame on another site.
 - **Turnstile** loads only when the form is opened.
 - **Success:** shows a link to the new issue.
 - **Failure:** keeps the visitor's text and offers a retry.
