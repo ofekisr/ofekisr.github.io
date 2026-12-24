@@ -253,12 +253,17 @@ input[type="search"] {
 }
 
 .card-media {
-  position: relative;
+  display: grid;
   isolation: isolate;
   aspect-ratio: 16 / 10;
   overflow: hidden;
   background: var(--hero-ground);
   color: var(--hero-ink);
+}
+
+.card-image,
+.card-caption {
+  grid-area: 1 / 1;
 }
 
 .card-image {
@@ -269,9 +274,7 @@ input[type="search"] {
 }
 
 .card-caption {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
+  align-self: end;
   padding: 44px var(--gutter) 14px;
   background: linear-gradient(to top, rgb(0 0 0 / 0.82), transparent);
 }
@@ -322,6 +325,7 @@ input[type="search"] {
   gap: 8px;
   padding: var(--gutter);
   background: var(--veil);
+  pointer-events: none;
   opacity: 0;
   transform: translateY(8px);
 }
