@@ -146,7 +146,25 @@ textarea { min-height: 112px; resize: vertical; }
   font-weight: 600;
 }
 
+.toast {
+  position: fixed;
+  inset-block-start: 72px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 14px 20px;
+  transform: translateX(-50%);
+  border-radius: var(--radius);
+  background: var(--accent);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.4);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.toast:empty { padding: 0; box-shadow: none; }
+.toast a { color: inherit; text-underline-offset: 3px; }
+.toast a:focus-visible { outline-color: currentColor; }
+
 .status { min-height: 24px; margin: 12px 0 0; }
 .status[data-error] { color: var(--error); }
-.status a { color: var(--accent); text-underline-offset: 3px; }
 `;

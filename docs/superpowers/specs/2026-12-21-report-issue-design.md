@@ -67,7 +67,7 @@ This is also the place for future shared behavior.
 - **Isolation:** Shadow DOM, so artifact and form styles cannot affect each other. Native `<dialog>` for focus and Escape handling.
 - **Frames:** the form never appears inside a frame. When the hub frames an artifact, the hub's bar button opens the hub's form, which reports the framed page.
 - **Turnstile** loads only when the form is opened.
-- **Success:** shows a link to the new issue.
+- **Success:** closes the form and shows a message at the top of the page for 10 seconds, with a link to the new issue. It stays while hovered or focused.
 - **Failure:** keeps the visitor's text and offers a retry.
 
 ## 3. Worker (`worker/`)

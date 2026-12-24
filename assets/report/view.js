@@ -13,9 +13,10 @@ import { STYLES } from "./styles.js";
  * @typedef {{ endpoint: string, siteKey: string, getTarget: () => import("./target.js").ReportTarget, openers: HTMLButtonElement[] }} ReportConfig
  * @typedef {{ type: HTMLSelectElement, details: HTMLTextAreaElement, source: HTMLInputElement }} Fields
  * @typedef {{ fields: Fields, group: HTMLFieldSetElement, send: HTMLButtonElement, form: HTMLFormElement }} FormParts
- * @typedef {FormParts & { host: HTMLDivElement, tab: HTMLButtonElement, close: HTMLButtonElement, dialog: HTMLDialogElement, panel: HTMLDivElement, status: HTMLParagraphElement, botCheckBox: HTMLDivElement }} View
+ * @typedef {FormParts & { host: HTMLDivElement, tab: HTMLButtonElement, close: HTMLButtonElement, dialog: HTMLDialogElement, panel: HTMLDivElement, status: HTMLParagraphElement, toast: HTMLParagraphElement, botCheckBox: HTMLDivElement }} View
  */
 
+const TOAST_MS = 10_000;
 const STATUS_ID = "status";
 const TITLE_ID = "title";
 const BOT_CHECK_SLOT = "bot-check";
@@ -94,15 +95,16 @@ function createView(strings, lang) {
   const tab = createTab(strings.open);
   const close = create("button", { type: "button", className: "close", ariaLabel: strings.close }, "×");
   const status = create("p", { id: STATUS_ID, className: "status", ariaLive: "polite" });
+  const toast = create("p", { className: "toast", role: "status" });
   const header = create("div", { className: "header" }, create("h2", { id: TITLE_ID }, strings.open), close);
   const panel = create("div", { className: "panel", tabIndex: -1 }, header, parts.form, status);
   const dialog = create("dialog", {}, panel);
   dialog.setAttribute("aria-labelledby", TITLE_ID);
   const botCheckBox = create("div", { slot: BOT_CHECK_SLOT });
   const host = create("div", {}, botCheckBox);
-  const root = create("div", { className: "root", lang, dir: lang === "he" ? "rtl" : "ltr" }, dialog);
+  const root = create("div", { className: "root", lang, dir: lang === "he" ? "rtl" : "ltr" }, dialog, toast);
   host.attachShadow({ mode: "open" }).append(create("style", {}, STYLES), root);
-  return { ...parts, host, tab, close, dialog, panel, status, botCheckBox };
+  return { ...parts, host, tab, close, dialog, panel, status, toast, botCheckBox };
 }
 
 /** @param {HTMLElement} host */
@@ -140,6 +142,18 @@ function reportInvalidField(view, strings, values) {
   return true;
 }
 
+/** @param {HTMLElement} toast @param {(Node | string)[]} content */
+function showToast(toast, ...content) {
+  toast.replaceChildren(...content);
+  const [message] = toast.childNodes;
+  const hide = () => {
+    if (toast.firstChild !== message) return;
+    if (toast.matches(":hover, :focus-within")) setTimeout(hide, TOAST_MS);
+    else toast.replaceChildren();
+  };
+  setTimeout(hide, TOAST_MS);
+}
+
 /** @param {View} view @param {ReportStrings} strings @param {SendResult} result */
 function showResult(view, strings, result) {
   view.group.disabled = false;
@@ -150,9 +164,9 @@ function showResult(view, strings, result) {
   }
   const link = create("a", { href: result.url, target: "_blank", rel: "noopener noreferrer" }, strings.viewIssue);
   view.form.reset();
-  showStatus(view, strings.success);
-  view.status.append(" ", link);
-  if (view.dialog.open) link.focus();
+  showStatus(view, "");
+  view.dialog.close();
+  showToast(view.toast, strings.success, " ", link);
 }
 
 /** @param {HTMLElement} element @returns {Theme} */
