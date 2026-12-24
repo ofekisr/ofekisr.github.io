@@ -1,23 +1,17 @@
 /**
- * @typedef {"he" | "en"} Lang
- * @typedef {{ id: string, title: string, description: string, tags: string[], version: string, updated: string, lang: Lang, entry: string, highlights?: string[], preview?: string }} Artifact
+ * @typedef {import("./lib.js").Artifact} Artifact
  * @typedef {{ query: string, selectedTags: Set<string> }} FilterState
  * @typedef {{ artifact: Artifact, element: HTMLLIElement }} RenderedCard
  */
 
-import { attachPreview } from "./preview.js";
+import { LOCALE, cloneTemplate, fillPreview, isNew, requireElement } from "./lib.js";
+import { mountShell } from "./shell.js";
+
+export { formatDate } from "./lib.js";
 
 const ARTIFACTS_URL = "./artifacts.json";
 const SEARCH_MIN_ARTIFACTS = 10;
 const TAG_FILTER_MIN_ARTIFACTS = 7;
-const ISO_DATE_LENGTH = 10;
-const CENTURY_DIGITS = 2;
-
-/** @type {Record<Lang, { version: string, updated: string, dir: "rtl" | "ltr" }>} */
-const CARD_LOCALE = {
-  he: { version: "גרסה", updated: "עודכן", dir: "rtl" },
-  en: { version: "Version", updated: "Updated", dir: "ltr" },
-};
 
 const MESSAGES = {
   loadFailed: "טעינת הקטלוג נכשלה. נסו לרענן את הדף.",
@@ -26,25 +20,6 @@ const MESSAGES = {
   /** @param {number} visible @param {number} total */
   showing: (visible, total) => (visible === total ? `${total} תוצרים` : `מוצגים ${visible} מתוך ${total} תוצרים`),
 };
-
-/**
- * @template {Element} T
- * @param {ParentNode} root
- * @param {string} selector
- * @param {{ new (): T, prototype: T }} type
- * @returns {T}
- */
-function requireElement(root, selector, type) {
-  const element = root.querySelector(selector);
-  if (!(element instanceof type)) throw new Error(`Missing element: ${selector}`);
-  return element;
-}
-
-/** @param {string} iso @returns {string} */
-export function formatDate(iso) {
-  const [year = "", month = "", day = ""] = iso.slice(0, ISO_DATE_LENGTH).split("-");
-  return `${day}-${month}-${year.slice(CENTURY_DIGITS)}`;
-}
 
 /**
  * @param {number} artifactCount
@@ -58,17 +33,7 @@ export function controlVisibility(artifactCount, tagCount) {
   };
 }
 
-/** @param {Artifact} artifact @returns {string} */
-const entryHref = (artifact) => `./${artifact.id}/${artifact.entry}`;
-
-/** @param {Artifact} artifact @returns {string | undefined} */
-const previewSrc = (artifact) => (artifact.preview ? `./${artifact.id}/${artifact.preview}` : undefined);
-
-/**
- * @param {Artifact} artifact
- * @param {FilterState} state
- * @returns {boolean}
- */
+/** @param {Artifact} artifact @param {FilterState} state @returns {boolean} */
 export function matchesFilters(artifact, state) {
   const hasAllSelectedTags = [...state.selectedTags].every((tag) => artifact.tags.includes(tag));
   if (!hasAllSelectedTags) return false;
@@ -79,7 +44,10 @@ export function matchesFilters(artifact, state) {
 
 /** @param {Artifact} artifact @returns {string} */
 const searchableText = (artifact) =>
-  [artifact.title, artifact.description, ...(artifact.highlights ?? []), ...artifact.tags].join(" ").toLocaleLowerCase();
+  [artifact.title, artifact.description, artifact.kind, artifact.hook, ...(artifact.highlights ?? []), ...artifact.tags]
+    .filter(Boolean)
+    .join(" ")
+    .toLocaleLowerCase();
 
 /** @returns {Promise<Artifact[]>} */
 async function loadArtifacts() {
@@ -99,42 +67,48 @@ function fillList(list, items) {
   }
 }
 
-/** @param {HTMLLIElement} card @param {Artifact} artifact */
-function fillSummary(card, artifact) {
-  const description = requireElement(card, ".card-description", HTMLParagraphElement);
-  const highlights = requireElement(card, ".card-highlights", HTMLUListElement);
+/** @param {HTMLTemplateElement} template @param {Artifact} artifact @returns {DocumentFragment} */
+function renderDetails(template, artifact) {
+  const details = cloneTemplate(template);
+  const hook = requireElement(details, ".card-hook", HTMLParagraphElement);
+  const description = requireElement(details, ".card-description", HTMLParagraphElement);
+  const highlights = requireElement(details, ".card-highlights", HTMLUListElement);
   const hasHighlights = (artifact.highlights?.length ?? 0) > 0;
+  hook.textContent = artifact.hook ?? "";
+  hook.hidden = artifact.hook === undefined;
   description.textContent = artifact.description;
   description.hidden = hasHighlights;
   highlights.hidden = !hasHighlights;
   fillList(highlights, artifact.highlights ?? []);
+  requireElement(details, ".card-cta", HTMLSpanElement).textContent = artifact.cta ?? LOCALE[artifact.lang].cta;
+  return details;
 }
 
-/** @param {HTMLTemplateElement} template @param {Artifact} artifact @returns {HTMLLIElement} */
-function renderCard(template, artifact) {
-  const fragment = /** @type {DocumentFragment} */ (template.content.cloneNode(true));
-  const card = requireElement(fragment, ".card", HTMLLIElement);
-  const locale = CARD_LOCALE[artifact.lang];
-  const body = requireElement(card, ".card-body", HTMLElement);
-  body.lang = artifact.lang;
-  body.dir = locale.dir;
+/** @param {HTMLLIElement} card @param {Artifact} artifact */
+function fillCaption(card, artifact) {
+  const kind = requireElement(card, ".kind", HTMLSpanElement);
+  kind.textContent = artifact.kind ?? "";
+  kind.hidden = artifact.kind === undefined;
+  requireElement(card, ".badge-new", HTMLSpanElement).hidden = !isNew(artifact.updated, new Date());
   const link = requireElement(card, ".card-link", HTMLAnchorElement);
   link.textContent = artifact.title;
-  link.href = entryHref(artifact);
-  fillSummary(card, artifact);
-  fillList(requireElement(card, ".card-tags", HTMLUListElement), artifact.tags);
-  fillMeta(card, artifact, locale);
-  return card;
+  link.href = `#${artifact.id}`;
+  link.setAttribute("aria-describedby", `details-${artifact.id}`);
 }
 
-/** @param {HTMLLIElement} card @param {Artifact} artifact @param {typeof CARD_LOCALE[Lang]} locale */
-function fillMeta(card, artifact, locale) {
-  requireElement(card, ".card-version-label", HTMLSpanElement).textContent = locale.version;
-  requireElement(card, ".card-version", HTMLSpanElement).textContent = artifact.version;
-  requireElement(card, ".card-updated-label", HTMLSpanElement).textContent = locale.updated;
-  const updated = requireElement(card, ".card-updated", HTMLTimeElement);
-  updated.dateTime = artifact.updated;
-  updated.textContent = formatDate(artifact.updated);
+/** @param {{ card: HTMLTemplateElement, details: HTMLTemplateElement }} templates @param {Artifact} artifact @returns {HTMLLIElement} */
+function renderCard(templates, artifact) {
+  const card = requireElement(cloneTemplate(templates.card), ".card", HTMLLIElement);
+  const body = requireElement(card, ".card-body", HTMLElement);
+  body.lang = artifact.lang;
+  body.dir = LOCALE[artifact.lang].dir;
+  fillPreview(requireElement(card, ".card-image", HTMLImageElement), artifact);
+  fillCaption(card, artifact);
+  requireElement(card, ".card-veil", HTMLDivElement).append(renderDetails(templates.details, artifact));
+  const details = requireElement(card, ".card-details", HTMLDivElement);
+  details.id = `details-${artifact.id}`;
+  details.append(renderDetails(templates.details, artifact));
+  return card;
 }
 
 /** @param {readonly Artifact[]} artifacts @returns {string[]} */
@@ -177,8 +151,11 @@ function updateStatus(status, visible, total) {
 function mountCatalog(artifacts) {
   const results = requireElement(document, "#results", HTMLUListElement);
   const status = requireElement(document, "#status", HTMLParagraphElement);
-  const template = requireElement(document, "#card-template", HTMLTemplateElement);
-  const cards = artifacts.map((artifact) => ({ artifact, element: renderCard(template, artifact) }));
+  const templates = {
+    card: requireElement(document, "#card-template", HTMLTemplateElement),
+    details: requireElement(document, "#details-template", HTMLTemplateElement),
+  };
+  const cards = artifacts.map((artifact) => ({ artifact, element: renderCard(templates, artifact) }));
   results.append(...cards.map((card) => card.element));
   /** @type {FilterState} */
   const state = { query: "", selectedTags: new Set() };
@@ -186,17 +163,8 @@ function mountCatalog(artifacts) {
   const tags = collectTags(artifacts);
   revealControls(controlVisibility(artifacts.length, tags.length));
   bindControls(tags, state, refresh);
-  attachPreview(cards.map(({ artifact, element }) => toPreviewTarget(artifact, element)));
   refresh();
 }
-
-/** @param {Artifact} artifact @param {HTMLLIElement} element @returns {import("./preview.js").PreviewTarget} */
-const toPreviewTarget = (artifact, element) => ({
-  element,
-  href: entryHref(artifact),
-  image: previewSrc(artifact),
-  title: artifact.title,
-});
 
 /** @param {ReturnType<typeof controlVisibility>} visibility */
 function revealControls({ isSearchVisible, isTagFilterVisible }) {
@@ -222,7 +190,9 @@ function bindControls(tags, state, refresh) {
 
 async function main() {
   try {
-    mountCatalog(await loadArtifacts());
+    const artifacts = await loadArtifacts();
+    mountCatalog(artifacts);
+    mountShell(artifacts);
   } catch (error) {
     console.error(error);
     requireElement(document, "#status", HTMLParagraphElement).textContent = MESSAGES.loadFailed;

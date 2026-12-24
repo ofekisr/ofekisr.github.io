@@ -106,7 +106,7 @@ describe("aggregate: id/folder mismatch", () => {
 });
 
 describe("aggregate: reserved dirs", () => {
-  it.each(["scripts", "assets", "docs", "node_modules", "_site", ".github", ".obsidian"])(
+  it.each(["scripts", "assets", "docs", "node_modules", "_site", "worker", ".github", ".obsidian"])(
     "ignores %s silently",
     async (dir) => {
       await writeArtifactDir(root, dir, validMeta(dir));
