@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { controlVisibility } from "../../assets/app.js";
-import { PREVIEW_SIZE, placePreview } from "../../assets/preview.js";
+import { resolveRoute } from "../../assets/shell.js";
+import { isNew, type Artifact } from "../../assets/lib.js";
 
 describe("controlVisibility", () => {
   it.each([
@@ -15,23 +16,28 @@ describe("controlVisibility", () => {
   });
 });
 
-describe("placePreview", () => {
-  const viewport = { width: 1200, height: 800 };
-  const card = { left: 400, width: 300, height: 180 };
+describe("resolveRoute", () => {
+  const artifacts = [{ id: "country-atlas" }, { id: "historical-atlas" }] as Artifact[];
 
-  it("centers above the card when there is room", () => {
-    const { top, left } = placePreview({ ...card, top: 400 }, viewport);
-    expect(top).toBe(400 - 8 - PREVIEW_SIZE.height);
-    expect(left).toBe(400 + 150 - PREVIEW_SIZE.width / 2);
+  it("finds the artifact named by the hash", () => {
+    expect(resolveRoute("#historical-atlas", artifacts)?.id).toBe("historical-atlas");
   });
 
-  it("flips below the card near the top of the viewport", () => {
-    expect(placePreview({ ...card, top: 50 }, viewport).top).toBe(50 + 180 + 8);
+  it.each(["", "#", "#results", "#unknown", "#Country-Atlas"])("returns undefined for %j", (hash) => {
+    expect(resolveRoute(hash, artifacts)).toBeUndefined();
   });
+});
 
-  it("stays inside the viewport at the edges", () => {
-    const { left } = placePreview({ ...card, top: 400, left: viewport.width - 100, width: 90 }, viewport);
-    expect(left).toBe(viewport.width - PREVIEW_SIZE.width - 8);
-    expect(placePreview({ ...card, top: 400, left: 0, width: 50 }, viewport).left).toBe(8);
+describe("isNew", () => {
+  const now = new Date("2026-12-24T12:00:00Z");
+
+  it.each([
+    ["2026-12-24T11:00:00Z", true],
+    ["2026-12-10T12:00:00Z", true],
+    ["2026-12-10T11:59:00Z", false],
+    ["2026-12-25T00:00:00Z", false],
+    ["not-a-date", false],
+  ])("%s → %s", (updated, expected) => {
+    expect(isNew(updated, now)).toBe(expected);
   });
 });

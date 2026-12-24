@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>אופק ישראל · אב-טיפוס קטלוג</title>
+<meta name="claude:search" content="אב-טיפוס של דף קטלוג בעברית לאטלסים וכלים אינטראקטיביים. גלריית כרטיסים עם תמונה גדולה, ובריחוף שכבה עם שאלת פתיחה ונקודות. לחיצה פותחת את התוצר בתוך מעטפת עם תפריט צד, מסך מלא ומעבר בין תוצרים. Catalog shell, gallery, iframe viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Heebo:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f1ea,#0f1412);--surface:light-dark(#fffdf8,#18201d);--ink:light-dark(#1c1a16,#ecebe6);
+  --muted:light-dark(#5c574d,#a7aca5);--line:light-dark(#ddd6c8,#2c3531);
+  --accent:light-dark(#0b6b63,#6fd3c7);--on-accent:light-dark(#fff,#0b1f1d);
+  --veil:rgb(10 16 14 / .86);--r:14px;--bar:56px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,system-ui,"Arial Hebrew",sans-serif;overflow-x:clip}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:"Frank Ruhl Libre",Georgia,serif;line-height:1.1;margin:0}
+img{display:block;width:100%;height:100%;object-fit:cover}
+button,.btn{font:500 15px/1 Heebo,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+[hidden]{display:none!important}
+
+/* home */
+.hero{position:relative;isolation:isolate;padding:28px 16px 36px;color:#fff;background:#14231f}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:url(hero-map.webp) center 45%/cover;opacity:.45}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,#14231f,transparent 70%)}
+.hero-in{max-width:1240px;margin:auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.brand img{width:40px;height:40px;border-radius:50%}
+.hero h1{font-size:clamp(32px,6vw,52px);margin-top:28px;max-width:16ch}
+.hero p{margin:12px 0 0;max-width:46ch;color:#dfe7e3;font-size:17px}
+.grid{max-width:1240px;margin:auto;padding:24px 16px 48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:20px}
+.draft{max-width:1240px;margin:auto;padding:0 16px 32px;color:var(--muted);font-size:13px}
+.card{position:relative;border-radius:var(--r);overflow:hidden;background:var(--surface);border:1px solid var(--line)}
+.media{position:relative;aspect-ratio:16/10;overflow:hidden;color:#fff;isolation:isolate}
+.media img{transition:transform .5s ease}
+.cap{position:absolute;inset:auto 0 0;padding:44px 16px 14px;background:linear-gradient(to top,rgb(0 0 0 / .82),transparent);transition:opacity .2s}
+.cap h2{font-size:24px;margin-top:6px}
+.kind{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--accent);color:var(--on-accent)}
+.veil{position:absolute;inset:0;z-index:2;padding:16px;background:var(--veil);display:flex;flex-direction:column;justify-content:flex-end;gap:8px;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}
+.hook{font-weight:700;font-size:17px;margin:0;line-height:1.35}
+.hl{margin:0;padding-inline-start:18px;display:grid;gap:2px;font-size:15px}
+.go{font-weight:700;color:#8fe3d8}
+.below{padding:14px 16px 16px;display:grid;gap:10px}
+.below .hl{color:var(--muted)}
+.below .go{color:var(--accent)}
+.cover{position:absolute;inset:0;z-index:3}
+@media (hover:hover) and (pointer:fine){
+  .below{display:none}
+  .card:hover .veil,.card:focus-within .veil{opacity:1;transform:none}
+  .card:hover .cap,.card:focus-within .cap{opacity:0}
+  .card:hover img{transform:scale(1.05)}
+}
+@media (hover:none),(pointer:coarse){.veil{display:none}}
+
+/* shell */
+.shell{position:fixed;inset:0;display:grid;grid-template-columns:260px 1fr;background:var(--bg)}
+.rail{background:var(--surface);border-inline-start:1px solid var(--line);display:flex;flex-direction:column;gap:6px;padding:12px;overflow:auto}
+.rail .brand{padding:4px 4px 12px;border-bottom:1px solid var(--line);margin-bottom:6px;color:var(--ink);text-decoration:none}
+.item{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;padding:6px;border-radius:10px;color:inherit;text-decoration:none;font-size:15px;line-height:1.25;min-height:44px}
+.item img{aspect-ratio:1;border-radius:8px;height:auto}
+.item small{display:block;color:var(--muted);font-size:13px}
+.item[aria-current=page]{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:1px solid var(--accent)}
+.stage{display:grid;grid-template-rows:var(--bar) 1fr}
+.bar{display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--surface)}
+.bar h1{font-size:19px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .narrow{display:none}
+#app-title:focus{outline:none}
+.view{position:relative;background:#000}
+.view iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+.fallback{position:absolute;inset:0;display:grid;place-items:end center;color:#fff}
+.fallback div{position:relative;margin:16px;padding:16px;border-radius:var(--r);background:var(--veil);max-width:34rem;display:grid;gap:10px}
+.fallback p{margin:0}
+.sheet{position:fixed;inset:auto 0 0;z-index:5;background:var(--surface);border-radius:18px 18px 0 0;padding:10px 14px 20px;box-shadow:0 -10px 40px rgb(0 0 0 / .35);display:grid;gap:4px;max-height:70dvh;overflow:auto}
+.sheet header{display:flex;justify-content:space-between;align-items:center;padding-bottom:6px}
+.scrim{position:fixed;inset:0;z-index:4;background:rgb(0 0 0 / .45)}
+@media (max-width:760px){
+  .shell{grid-template-columns:1fr}
+  .rail,.bar .wide{display:none}
+  .bar .narrow{display:inline-flex}
+  .bar button,.bar .btn{padding:0 10px}
+}
+@media (min-width:761px){.sheet,.scrim{display:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="home">
+  <header class="hero"><div class="hero-in">
+    <div class="brand"><img src="logo.webp" alt="">אופק ישראל</div>
+    <h1>מפות וזמנים שאפשר לשחק בהם</h1>
+    <p>אטלסים, צירי זמן וסימולטורים שרצים ישר בדפדפן. בחרו אחד והתחילו לחקור.</p>
+  </div></header>
+  <main class="grid" id="grid" aria-label="תוצרים"></main>
+  <p class="draft">שאלות הפתיחה ושמות הכפתורים הם טיוטה לאישור. בדמו התוצרים מוצגים בתוך המעטפת כתמונה עם קישור לגרסה החיה.</p>
+</div>
+
+<div class="shell" id="shell" hidden>
+  <nav class="rail" aria-label="תוצרים">
+    <a class="brand" href="#home"><img src="logo.webp" alt="">אופק ישראל</a>
+    <div id="rail"></div>
+  </nav>
+  <section class="stage">
+    <div class="bar">
+      <a class="btn narrow" href="#home" aria-label="חזרה לגלריה">→</a>
+      <h1 id="app-title" tabindex="-1"></h1>
+      <button type="button" class="narrow" id="open-sheet" aria-haspopup="dialog">תוצרים</button>
+      <button type="button" id="full" class="wide">מסך מלא</button>
+      <a class="btn" id="newtab" target="_blank" rel="noopener">פתח ↗</a>
+    </div>
+    <div class="view" id="view">
+      <iframe id="frame" title=""></iframe>
+      <div class="fallback" id="fallback" hidden><img id="fb-img" alt="" style="position:absolute;inset:0"><div>
+        <p class="hook" id="fb-hook"></p>
+        <p>בגרסה האמיתית התוצר עצמו נטען כאן, בתוך המעטפת.</p>
+        <a class="btn primary" id="fb-link" target="_blank" rel="noopener">פתיחת הגרסה החיה ↗</a>
+      </div></div>
+    </div>
+  </section>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="מעבר לתוצר אחר" hidden>
+  <header><strong>מעבר לתוצר אחר</strong><button type="button" id="close-sheet">סגירה</button></header>
+  <div id="sheet-list"></div>
+</div>
+
+<script>
+{
+const LIVE='https://ofekisr.github.io/';
+const CAN_EMBED=['localhost','127.0.0.1'].includes(location.hostname);
+const apps=[
+  {id:'historical-atlas',title:'אטלס היסטורי',kind:'אטלס',img:'historical-atlas.webp',src:null,
+   hook:'איך נראתה המפה ביום שנולד סבא רבא שלך?',go:'לטייל בזמן',
+   hl:['גבולות אימפריות מהעת העתיקה ועד ימינו','שכבות קהילות יהודיות והגירה','גבולות היום מעל המפה, להשוואה']},
+  {id:'country-atlas',title:'בניית מדינה',kind:'סימולטור',img:'country-atlas/preview.webp',src:'country-atlas/index.html',
+   hook:'אם היית מתכנן מדינה מאפס, מה היה נשבר ראשון?',go:'לבנות מדינה',
+   hl:['בוחרים מוסדות שכבה אחר שכבה','רואים את הפשרות והמבויים הסתומים','משווים לישראל, ארה״ב ובריטניה']},
+  {id:'political-timeline',title:'ימין ושמאל – איך האידאולוגיות זזו',kind:'ציר זמן',img:'political-timeline/preview.webp',src:'political-timeline/index.html',
+   hook:'מתי הרעיון שלך היה בצד השני?',go:'לעקוב אחרי הקווים',
+   hl:['אידאולוגיות שעברו צד, מאז 1215','בעולם, בישראל ובמזרח התיכון','ממשלות ומלחמות על אותו ציר']}
+];
+const $=id=>document.getElementById(id);
+const hl=a=>`<ul class="hl">${a.hl.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+$('grid').innerHTML=apps.map(a=>`<article class="card">
+  <div class="media"><img src="${a.img}" alt="">
+    <div class="cap"><span class="kind">${a.kind}</span><h2>${a.title}</h2></div>
+    <div class="veil" aria-hidden="true"><p class="hook">${a.hook}</p>${hl(a)}<span class="go">${a.go} ←</span></div></div>
+  <div class="below"><p class="hook">${a.hook}</p>${hl(a)}<span class="go">${a.go} ←</span></div>
+  <a class="cover" href="#${a.id}" aria-label="${a.title}: ${a.hook}"></a></article>`).join('');
+const item=a=>`<a class="item" href="#${a.id}" data-id="${a.id}"><img src="${a.img}" alt=""><span>${a.title}<small>${a.kind}</small></span></a>`;
+$('rail').innerHTML=apps.map(item).join('');
+$('sheet-list').innerHTML=apps.map(item).join('');
+
+const sheet=open=>{$('sheet').hidden=$('scrim').hidden=!open;if(open)$('close-sheet').focus();};
+function show(a){
+  $('home').hidden=!!a;$('shell').hidden=!a;
+  document.querySelectorAll('.item').forEach(e=>{if(a&&e.dataset.id===a.id)e.setAttribute('aria-current','page');else e.removeAttribute('aria-current');});
+  sheet(false);
+  if(!a){document.title='אופק ישראל · אב-טיפוס קטלוג';return;}
+  document.title=a.title+' · אופק ישראל';
+  $('app-title').textContent=a.title;
+  $('newtab').href=LIVE+a.id+'/';
+  const f=$('frame');
+  const src=CAN_EMBED?a.src:null;
+  $('fallback').hidden=!!src;f.hidden=!src;
+  if(src){if(f.getAttribute('src')!==a.src){f.src=a.src;f.title=a.title;}}
+  else{$('fb-img').src=a.img;$('fb-hook').textContent=a.hook;$('fb-link').href=LIVE+a.id+'/';}
+  $('app-title').focus({preventScroll:true});
+}
+const route=()=>show(apps.find(a=>a.id===location.hash.slice(1)));
+addEventListener('hashchange',route);
+$('open-sheet').onclick=()=>sheet(true);
+$('close-sheet').onclick=()=>{sheet(false);$('open-sheet').focus();};
+$('scrim').onclick=()=>sheet(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden){sheet(false);$('open-sheet').focus();}});
+$('full').onclick=()=>{$('view').requestFullscreen?.().catch(()=>{});};
+route();
+}
+</script>
+</body>
+</html>

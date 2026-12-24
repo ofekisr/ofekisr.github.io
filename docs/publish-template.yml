@@ -25,6 +25,9 @@ jobs:
         נקודה שנייה
         נקודה שלישית
       preview: preview.webp
+      kind: אטלס
+      hook: שאלה אחת שגורמת לרצות ללחוץ?
+      cta: לפתוח את האטלס
       output-dir: dist
       build-command: npm install -g "$(node -p "require('./package.json').packageManager")" && pnpm install --frozen-lockfile && pnpm build
     secrets:

@@ -7,6 +7,9 @@ const MAX_DESCRIPTION_LENGTH = 500;
 const MAX_TAGS = 10;
 const MAX_HIGHLIGHTS = 4;
 const MAX_HIGHLIGHT_LENGTH = 80;
+const MAX_KIND_LENGTH = 20;
+const MAX_HOOK_LENGTH = 120;
+const MAX_CTA_LENGTH = 30;
 const PREVIEW_IMAGE = /\.(webp|png|jpe?g|avif)$/i;
 const RELATIVE_PATH = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
 const PATH_SEPARATOR = "/";
@@ -42,6 +45,9 @@ export const ArtifactMetaSchema = z.object({
     .string()
     .refine(isPreviewImagePath, "preview must be an image path (webp/png/jpg/avif) inside the artifact folder")
     .optional(),
+  kind: z.string().trim().min(1).max(MAX_KIND_LENGTH).optional(),
+  hook: z.string().trim().min(1).max(MAX_HOOK_LENGTH).optional(),
+  cta: z.string().trim().min(1).max(MAX_CTA_LENGTH).optional(),
 });
 
 export type ArtifactMeta = z.infer<typeof ArtifactMetaSchema>;

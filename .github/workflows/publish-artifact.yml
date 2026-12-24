@@ -35,6 +35,18 @@ on:
         description: Preview screenshot path inside output-dir (webp/png/jpg/avif); empty falls back to a live preview
         type: string
         default: ""
+      kind:
+        description: Short type badge on the card, e.g. אטלס, ציר זמן (up to 20 chars); empty shows none
+        type: string
+        default: ""
+      hook:
+        description: Opening question on the card (up to 120 chars); empty shows none
+        type: string
+        default: ""
+      cta:
+        description: Card action label, e.g. לטייל בזמן (up to 30 chars); empty shows a default
+        type: string
+        default: ""
       output-dir:
         description: Folder with the built site, relative to the repo root; never "."
         type: string
@@ -144,6 +156,9 @@ jobs:
           META_ENTRY: ${{ inputs.entry }}
           META_HIGHLIGHTS: ${{ inputs.highlights }}
           META_PREVIEW: ${{ inputs.preview }}
+          META_KIND: ${{ inputs.kind }}
+          META_HOOK: ${{ inputs.hook }}
+          META_CTA: ${{ inputs.cta }}
         run: |
           node -e '
             const env = process.env;
@@ -155,6 +170,10 @@ jobs:
             const highlights = env.META_HIGHLIGHTS.split("\n").map((line) => line.trim()).filter(Boolean);
             if (highlights.length > 0) meta.highlights = highlights;
             if (env.META_PREVIEW.trim() !== "") meta.preview = env.META_PREVIEW.trim();
+            for (const field of ["kind", "hook", "cta"]) {
+              const value = env[`META_${field.toUpperCase()}`].trim();
+              if (value !== "") meta[field] = value;
+            }
             require("node:fs").writeFileSync(`${env.STAGE_ROOT}/${env.ARTIFACT_ID}/meta.json`, JSON.stringify(meta, null, 2) + "\n");
           '
           cat "$STAGE_ROOT/$ARTIFACT_ID/meta.json"

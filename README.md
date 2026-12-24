@@ -41,7 +41,10 @@ Written by the reusable workflow into `<id>/meta.json`. Source of truth: [`scrip
 | `lang` | `he` \| `en` | card language and direction |
 | `entry` | string | default `index.html`; relative path inside the folder, no `..` |
 | `highlights` | string[] | optional; 1–4 card bullets, ≤ 80 chars each; replaces the description on the card |
-| `preview` | string | optional; screenshot (webp/png/jpg/avif) inside the folder; shown on hover, else a live preview |
+| `preview` | string | optional; screenshot (webp/png/jpg/avif) inside the folder; the card image (16:10) |
+| `kind` | string | optional; ≤ 20 chars; type badge on the card (`אטלס`, `ציר זמן`) |
+| `hook` | string | optional; ≤ 120 chars; opening question shown on hover, or under the image on touch |
+| `cta` | string | optional; ≤ 30 chars; card action label; default `לפתוח` / `Open` |
 
 Invalid artifacts are skipped with a warning annotation; the rest of the site still deploys.
 
@@ -69,6 +72,9 @@ Invalid artifacts are skipped with a warning annotation; the rest of the site st
 | `entry` | `index.html` | page the card links to |
 | `highlights` | `""` | card bullets, one per line |
 | `preview` | `""` | screenshot path inside `output-dir` |
+| `kind` | `""` | card type badge |
+| `hook` | `""` | card opening question |
+| `cta` | `""` | card action label |
 | `hub-repository` | `ofekisr/ofekisr.github.io` | |
 
 Commit messages in the hub are `publish(<id>): <version>` — the private repo name and SHA are never written here.

@@ -22,58 +22,115 @@
     <link rel="icon" href="./assets/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="icon" href="./assets/favicon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Heebo:wght@400;500;700&display=swap" />
     <link rel="stylesheet" href="./assets/styles.css" />
     <script type="module" src="./assets/app.js"></script>
   </head>
   <body>
-    <a class="skip-link" href="#results">דלג לתוצאות</a>
+    <div id="home">
+      <a class="skip-link" href="#results">דלג לתוצרים</a>
 
-    <header class="site-header">
-      <h1 class="brand">
-        <img class="brand-logo" src="./assets/logo.webp" alt="" width="56" height="56" />
-        <span>אופק ישראל <span class="title-separator" aria-hidden="true">|</span> אטלסים אינטראקטיביים, כלים ורעיונות</span>
-      </h1>
-      <p class="lede">מפות, ציר זמן ואטלסים להפעלה ישירות בדפדפן. בחרו כרטיס כדי להתחיל.</p>
-    </header>
-
-    <main>
-      <section class="controls" aria-label="סינון תוצרים" hidden>
-        <div class="search-field" hidden>
-          <label for="search">חיפוש</label>
-          <input id="search" type="search" placeholder="שם, תיאור או תגית" autocomplete="off" />
+      <header class="hero">
+        <div class="hero-inner">
+          <p class="brand">
+            <img class="brand-logo" src="./assets/logo.webp" alt="" width="40" height="40" />
+            אופק ישראל
+          </p>
+          <h1>מפות וזמנים שאפשר לשחק בהם</h1>
+          <p class="lede">אטלסים, צירי זמן וסימולטורים שרצים ישר בדפדפן. בחרו אחד והתחילו לחקור.</p>
         </div>
-        <fieldset class="tag-filter" hidden>
-          <legend>סינון לפי תגית</legend>
-          <div id="tag-list" class="tag-list"></div>
-        </fieldset>
+      </header>
+
+      <main class="catalog">
+        <section class="controls" aria-label="סינון תוצרים" hidden>
+          <div class="search-field" hidden>
+            <label for="search">חיפוש</label>
+            <input id="search" type="search" placeholder="שם, תיאור או תגית" autocomplete="off" />
+          </div>
+          <fieldset class="tag-filter" hidden>
+            <legend>סינון לפי תגית</legend>
+            <div id="tag-list" class="tag-list"></div>
+          </fieldset>
+        </section>
+
+        <p id="status" class="status" role="status" aria-live="polite">טוען…</p>
+        <ul id="results" class="cards" tabindex="-1" aria-label="תוצרים"></ul>
+      </main>
+
+      <footer class="site-footer">
+        <p>
+          מאת
+          <a href="https://github.com/ofekisr" target="_blank" rel="noopener">אופק ישראל<span class="visually-hidden"> (נפתח בלשונית חדשה)</span></a>
+        </p>
+      </footer>
+    </div>
+
+    <div id="shell" class="shell" hidden>
+      <nav class="menu" aria-label="תוצרים">
+        <a class="brand menu-brand" href="#">
+          <img class="brand-logo" src="./assets/logo.webp" alt="" width="40" height="40" />
+          אופק ישראל
+        </a>
+        <ul id="menu-list" class="menu-list"></ul>
+      </nav>
+      <section class="stage" aria-labelledby="stage-title">
+        <div class="bar">
+          <a class="button narrow" href="#" aria-label="חזרה לכל התוצרים">→</a>
+          <div class="bar-title">
+            <h1 id="stage-title" tabindex="-1"></h1>
+            <p id="stage-meta" class="bar-meta wide"></p>
+          </div>
+          <button type="button" id="open-sheet" class="button narrow" aria-haspopup="dialog" aria-controls="sheet">תוצרים</button>
+          <button type="button" id="fullscreen" class="button wide">מסך מלא</button>
+          <a id="open-tab" class="button" target="_blank" rel="noopener">פתח ↗<span class="visually-hidden"> בלשונית חדשה</span></a>
+        </div>
+        <div id="viewport" class="viewport">
+          <iframe id="frame" title="" allow="fullscreen; clipboard-write"></iframe>
+        </div>
       </section>
+    </div>
 
-      <p id="status" class="status" role="status" aria-live="polite">טוען…</p>
-      <ul id="results" class="cards" tabindex="-1" aria-label="תוצרים"></ul>
-    </main>
-
-    <footer class="site-footer">
-      <p>
-        מאת
-        <a href="https://github.com/ofekisr" target="_blank" rel="noopener">אופק ישראל<span class="visually-hidden"> (נפתח בלשונית חדשה)</span></a>
-      </p>
-    </footer>
+    <div id="scrim" class="scrim" hidden></div>
+    <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+      <div class="sheet-head">
+        <h2 id="sheet-title">מעבר לתוצר אחר</h2>
+        <button type="button" id="close-sheet" class="button">סגירה</button>
+      </div>
+      <ul id="sheet-list" class="menu-list"></ul>
+    </div>
 
     <template id="card-template">
       <li class="card">
         <article class="card-body">
-          <h2 class="card-title"><a class="card-link"></a></h2>
-          <p class="card-description"></p>
-          <ul class="card-highlights" hidden></ul>
-          <ul class="card-tags"></ul>
-          <p class="card-meta">
-            <span class="card-version-label"></span>
-            <span class="card-version" dir="ltr"></span>
-            <span aria-hidden="true">·</span>
-            <span class="card-updated-label"></span>
-            <time class="card-updated" dir="ltr"></time>
-          </p>
+          <div class="card-media">
+            <img class="card-image" alt="" loading="lazy" decoding="async" />
+            <div class="card-caption">
+              <span class="kind" hidden></span>
+              <span class="kind badge-new" hidden>חדש</span>
+              <h2 class="card-title"><a class="card-link"></a></h2>
+            </div>
+            <div class="card-veil" aria-hidden="true"></div>
+          </div>
+          <div class="card-details"></div>
         </article>
+      </li>
+    </template>
+
+    <template id="details-template">
+      <p class="card-hook" hidden></p>
+      <p class="card-description"></p>
+      <ul class="card-highlights" hidden></ul>
+      <span class="card-cta"></span>
+    </template>
+
+    <template id="menu-item-template">
+      <li>
+        <a class="menu-item">
+          <img class="menu-thumb" alt="" loading="lazy" decoding="async" width="52" height="52" />
+          <span class="menu-text"><span class="menu-title"></span><small class="menu-kind"></small></span>
+        </a>
       </li>
     </template>
   </body>
