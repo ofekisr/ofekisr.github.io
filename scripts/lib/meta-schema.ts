@@ -15,6 +15,7 @@ const RELATIVE_PATH = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
 const PATH_SEPARATOR = "/";
 const PARENT_SEGMENT = "..";
 
+export const HUB_ID = "hub";
 export const DEFAULT_ENTRY = "index.html";
 export const SUPPORTED_LANGS = ["he", "en"] as const;
 
@@ -29,7 +30,7 @@ export const isPreviewImagePath = (path: string): boolean => isSafeEntryPath(pat
 const dedupe = (values: string[]): string[] => [...new Set(values)];
 
 export const ArtifactMetaSchema = z.object({
-  id: z.string().regex(KEBAB_CASE, "id must be kebab-case"),
+  id: z.string().regex(KEBAB_CASE, "id must be kebab-case").refine((id) => id !== HUB_ID, `id "${HUB_ID}" is reserved`),
   title: z.string().trim().min(1).max(MAX_TITLE_LENGTH),
   description: z.string().trim().min(1).max(MAX_DESCRIPTION_LENGTH),
   tags: z.array(z.string().regex(KEBAB_CASE, "tags must be kebab-case")).max(MAX_TAGS).transform(dedupe),

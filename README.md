@@ -117,18 +117,22 @@ How `pnpm run stage` injects it:
 - Edits only the `_site/` copy. Committed `<id>/` folders are never touched.
 - Adds no tag when `REPORT_ENDPOINT` and `TURNSTILE_SITE_KEY` are both unset. With only one set, or an invalid value, it adds none and warns.
 - An entry page deploys unchanged, with a warning, when it has no `</body>`, has anything but whitespace, comments or `</html>` after the last one, or is not valid UTF-8.
-- Other pages of an artifact get no form.
+- The hub page gets the same tag, with the reserved id `hub`.
+- Other pages of an artifact get no form when opened directly.
 - The tag carries the artifact id, endpoint and site key as `data-` attributes. Those are public.
 
 Add another shared script:
 
 1. Put it in `assets/`.
-2. `buildTag` in `scripts/lib/inject.ts` builds only the report tag. Add a function for the new tag next to it, and call it from `injectIntoEntry` in `scripts/lib/stage.ts`. `stageSite` skips `injectIntoEntry` when the report form is off, so move that check if the new script must not depend on it.
+2. `buildTag` in `scripts/lib/inject.ts` builds only the report tag. Add a function for the new tag next to it, and call it from `injectIntoPage` in `scripts/lib/stage.ts`. `stageSite` skips `injectIntoPage` when the report form is off, so move that check if the new script must not depend on it.
 3. Cover it in `scripts/__tests__/` and run `pnpm test`.
 
 ## Visitor reports
 
-A form on each artifact's entry page opens a public issue in this repo, without a GitHub account.
+A form opens a public issue in this repo, without a GitHub account. It opens from:
+
+- **The hub:** the button at the top of the home page, and the one in the bar above an open artifact. The bar button reports the framed artifact and page.
+- **An artifact opened directly:** a tab on the left edge, on its entry page.
 
 ```mermaid
 flowchart LR
@@ -194,7 +198,7 @@ REPORT_ENDPOINT=http://localhost:8787/reports TURNSTILE_SITE_KEY=1x0000000000000
 python3 -m http.server 8000 --bind 127.0.0.1 --directory _site
 ```
 
-Open an artifact page, such as <http://localhost:8000/country-atlas/>; the hub index has no form. Use `localhost`, not `127.0.0.1`: the Worker allows only the `HUB_ORIGIN` origin.
+Open an artifact page, such as <http://localhost:8000/country-atlas/>, or the hub at <http://localhost:8000/>. Use `localhost`, not `127.0.0.1`: the Worker allows only the `HUB_ORIGIN` origin.
 
 With the placeholder `GITHUB_TOKEN` the Worker answers 502 after the bot check. A real token opens a real public issue.
 

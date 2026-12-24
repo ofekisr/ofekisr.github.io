@@ -31,6 +31,12 @@ describe("card copy fields", () => {
   });
 });
 
+describe("artifact id", () => {
+  it("cannot be the id that reports about the hub page use", () => {
+    expect(ArtifactMetaSchema.safeParse({ ...BASE_META, id: "hub" }).success).toBe(false);
+  });
+});
+
 describe("isSafeEntryPath", () => {
   it.each(["index.html", "main.html", "app/index.html", "v2/docs/page.html"])("accepts %s", (entry) => {
     expect(isSafeEntryPath(entry)).toBe(true);

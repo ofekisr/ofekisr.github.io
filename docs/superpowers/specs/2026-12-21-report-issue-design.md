@@ -63,9 +63,9 @@ This is also the place for future shared behavior.
 - **Attached automatically:** artifact id and current page URL. `#hash` is kept, because `country-atlas` uses it, unless the address is over 2000 characters. The query string is always dropped, because tracking parameters would be published.
 - **Notice:** "הדיווח יפורסם בפומבי. אין לכלול פרטים אישיים."
 - **Language:** Hebrew or English, from the page's `lang`.
-- **Placement:** a slim tab at mid-height on the left edge. The bottom is taken: `country-atlas` has bottom bars and `political-timeline` has a floating button and a bottom sheet.
+- **Placement:** in the hub, a button at the top of the home page and in the bar above an open artifact. On an artifact opened directly, a tab on the left edge, 216px from the top, below `historical-atlas`'s zoom buttons. The bottom is taken: `country-atlas` has bottom bars and `political-timeline` has a floating button and a bottom sheet.
 - **Isolation:** Shadow DOM, so artifact and form styles cannot affect each other. Native `<dialog>` for focus and Escape handling.
-- **Frames:** appears when the artifact is opened directly or framed by the hub itself. It does nothing inside a sandboxed preview or a frame on another site.
+- **Frames:** the form never appears inside a frame. When the hub frames an artifact, the hub's bar button opens the hub's form, which reports the framed page.
 - **Turnstile** loads only when the form is opened.
 - **Success:** shows a link to the new issue.
 - **Failure:** keeps the visitor's text and offers a retry.

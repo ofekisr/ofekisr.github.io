@@ -94,6 +94,13 @@ h2 {
   cursor: pointer;
 }
 
+.button-report {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -140,6 +147,19 @@ h2 {
 .hero-inner {
   max-width: var(--max-width);
   margin-inline: auto;
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hero .button-report {
+  border-color: var(--hero-ink);
+  background: var(--hero-ink);
+  color: var(--hero-ground);
 }
 
 .hero h1 {

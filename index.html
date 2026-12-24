@@ -34,10 +34,13 @@
 
       <header class="hero">
         <div class="hero-inner">
-          <p class="brand">
-            <img class="brand-logo" src="./assets/logo.webp" alt="" width="40" height="40" />
-            אופק ישראל
-          </p>
+          <div class="hero-top">
+            <p class="brand">
+              <img class="brand-logo" src="./assets/logo.webp" alt="" width="40" height="40" />
+              אופק ישראל
+            </p>
+            <button type="button" class="button button-report" data-report-open aria-haspopup="dialog" hidden>דיווח על בעיה</button>
+          </div>
           <h1>להבין את ישראל ולתקן אותה</h1>
           <p class="lede">מפות וצירי זמן להבנה, מודלים והצעות לתיקון, הכול פתוח לעיונכם.</p>
         </div>
@@ -82,12 +85,13 @@
             <h1 id="stage-title" tabindex="-1"></h1>
             <p id="stage-meta" class="bar-meta wide"></p>
           </div>
+          <button type="button" class="button button-report" data-report-open aria-haspopup="dialog" aria-label="דיווח על בעיה" hidden>דיווח<span class="wide">על בעיה</span></button>
           <button type="button" id="open-sheet" class="button narrow" aria-haspopup="dialog" aria-controls="sheet">תוצרים</button>
           <button type="button" id="fullscreen" class="button wide">מסך מלא</button>
           <a id="open-tab" class="button" target="_blank" rel="noopener">פתח ↗<span class="visually-hidden"> בלשונית חדשה</span></a>
         </div>
         <div id="viewport" class="viewport">
-          <iframe id="frame" title="" allow="fullscreen; clipboard-write"></iframe>
+          <iframe id="frame" data-report-frame title="" allow="fullscreen; clipboard-write"></iframe>
         </div>
       </section>
     </div>

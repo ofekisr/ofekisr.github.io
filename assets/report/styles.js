@@ -2,10 +2,9 @@ export const STYLES = `
 :host {
   all: initial !important;
   position: fixed !important;
-  inset-block-start: 50% !important;
+  inset-block-start: 216px !important;
   left: 0 !important;
   z-index: 50 !important;
-  transform: translateY(-50%) !important;
   color-scheme: inherit !important;
   font: 16px/1.5 system-ui, -apple-system, "Segoe UI", "Arial Hebrew", Arial, sans-serif !important;
 }
@@ -47,24 +46,26 @@ button { cursor: pointer; }
 button:disabled { cursor: progress; opacity: 0.6; }
 
 .tab {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-height: 44px;
-  padding: 12px 1px 12px 2px;
+  padding: 14px 7px;
   border: 1px solid var(--surface);
   border-left: 0;
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 10px 10px 0;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   line-height: 20px;
   white-space: nowrap;
   writing-mode: vertical-rl;
 }
 .tab svg {
-  display: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -72,9 +73,8 @@ button:disabled { cursor: progress; opacity: 0.6; }
   stroke-linejoin: round;
 }
 @media (max-width: 640px) {
-  .tab { width: 24px; height: 44px; padding: 0; }
+  .tab { justify-content: center; width: 32px; height: 48px; padding: 0; }
   .tab span { display: none; }
-  .tab svg { display: block; margin: auto; }
 }
 
 dialog {

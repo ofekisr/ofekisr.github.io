@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CatalogArtifact, IssueDraft } from "./issue.ts";
+import { HUB_ID } from "./schema.ts";
 
 export interface Env {
   HUB_ORIGIN: string;
@@ -26,6 +27,7 @@ export class UpstreamError extends Error {
   }
 }
 
+const HUB_PAGE: CatalogArtifact = { id: HUB_ID, title: "דף הבית", version: "hub" };
 const UPSTREAM_TIMEOUT_MS = 8000;
 const TURNSTILE_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const GITHUB_API = "https://api.github.com";
@@ -82,6 +84,7 @@ export async function verifyTurnstile(token: string, ip: string, env: Env, fetch
 }
 
 export async function findArtifact(id: string, env: Env, fetcher: typeof fetch): Promise<CatalogArtifact | undefined> {
+  if (id === HUB_ID) return HUB_PAGE;
   const response = await send(`${env.HUB_ORIGIN}/artifacts.json`, { method: "GET" }, fetcher);
   const catalog = await readJson(response, catalogSchema);
   return catalog.artifacts.find((artifact) => artifact.id === id);

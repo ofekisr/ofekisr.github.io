@@ -109,6 +109,14 @@ describe("handleRequest success", () => {
     expect(issue.body).toContain("**Artifact:** Atlas (4.11.0)");
   });
 
+  it("opens an issue about the hub page without a catalog lookup", async () => {
+    const { response, calls } = await run(post({ ...validReport, artifactId: "hub", pageUrl: `${HUB}/` }));
+    expect(response.status).toBe(201);
+    expect(keys(calls)).toEqual([TURNSTILE, LABELS, ISSUES]);
+    const issue = JSON.parse(String(calls[2]?.init.body)) as { labels: string[] };
+    expect(issue.labels).toEqual(["bug", "hub", "visitor-report"]);
+  });
+
   it("accepts an existing label (422) and still creates the issue", async () => {
     const { response, body } = await run(post(validReport), { [LABELS]: () => json({}, 422) });
     expect(response.status).toBe(201);

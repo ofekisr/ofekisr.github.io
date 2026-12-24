@@ -10,7 +10,7 @@ import { STYLES } from "./styles.js";
  * @typedef {import("./payload.js").FormValues} FormValues
  * @typedef {import("./strings.js").ReportStrings} ReportStrings
  * @typedef {import("./strings.js").StringKey} StringKey
- * @typedef {{ artifactId: string, endpoint: string, siteKey: string }} ReportConfig
+ * @typedef {{ endpoint: string, siteKey: string, getTarget: () => import("./target.js").ReportTarget, openers: HTMLButtonElement[] }} ReportConfig
  * @typedef {{ type: HTMLSelectElement, details: HTMLTextAreaElement, source: HTMLInputElement }} Fields
  * @typedef {{ fields: Fields, group: HTMLFieldSetElement, send: HTMLButtonElement, form: HTMLFormElement }} FormParts
  * @typedef {FormParts & { host: HTMLDivElement, tab: HTMLButtonElement, close: HTMLButtonElement, dialog: HTMLDialogElement, panel: HTMLDivElement, status: HTMLParagraphElement, botCheckBox: HTMLDivElement }} View
@@ -100,7 +100,7 @@ function createView(strings, lang) {
   dialog.setAttribute("aria-labelledby", TITLE_ID);
   const botCheckBox = create("div", { slot: BOT_CHECK_SLOT });
   const host = create("div", {}, botCheckBox);
-  const root = create("div", { className: "root", lang, dir: lang === "he" ? "rtl" : "ltr" }, tab, dialog);
+  const root = create("div", { className: "root", lang, dir: lang === "he" ? "rtl" : "ltr" }, dialog);
   host.attachShadow({ mode: "open" }).append(create("style", {}, STYLES), root);
   return { ...parts, host, tab, close, dialog, panel, status, botCheckBox };
 }
@@ -177,14 +177,14 @@ function createLazyBotCheck({ botCheckBox, panel }, siteKey) {
 }
 
 /** @param {ReportConfig} config @param {() => Promise<BotCheck>} loadBotCheck @param {FormValues} values @returns {Promise<SendResult>} */
-async function submitReport({ artifactId, endpoint }, loadBotCheck, values) {
+async function submitReport({ getTarget, endpoint }, loadBotCheck, values) {
   /** @type {SendResult} */
   let result = { ok: false, reason: "failed" };
   try {
     const botCheck = await loadBotCheck();
     try {
       const token = await botCheck.getToken();
-      result = await sendReport(endpoint, toPayload(values, { artifactId, href: window.location.href, token }));
+      result = await sendReport(endpoint, toPayload(values, { ...getTarget(), token }));
     } finally {
       botCheck.reset();
     }
@@ -210,12 +210,19 @@ async function handleSubmit(view, strings, submit) {
 /** @param {View} view @param {ReportStrings} strings @param {ReportConfig} config */
 function connect(view, strings, config) {
   const loadBotCheck = createLazyBotCheck(view, config.siteKey);
-  view.tab.addEventListener("click", () => {
-    view.dialog.showModal();
-    loadBotCheck().catch(() => undefined);
-  });
+  const openers = config.openers.length > 0 ? config.openers : [view.tab];
+  if (openers.includes(view.tab)) view.dialog.before(view.tab);
+  let lastOpener = openers[0];
+  for (const opener of openers) {
+    opener.hidden = false;
+    opener.addEventListener("click", () => {
+      lastOpener = opener;
+      view.dialog.showModal();
+      loadBotCheck().catch(() => undefined);
+    });
+  }
   view.close.addEventListener("click", () => view.dialog.close());
-  view.dialog.addEventListener("close", () => view.tab.focus());
+  view.dialog.addEventListener("close", () => lastOpener?.focus());
   view.form.addEventListener("input", () => clearFeedback(view));
   view.form.addEventListener("submit", (event) => {
     event.preventDefault();

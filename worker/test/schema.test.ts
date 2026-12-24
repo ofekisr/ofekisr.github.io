@@ -26,6 +26,10 @@ describe("createReportSchema accepts", () => {
     expect(schema.parse(makeInput()).source).toBeUndefined();
   });
 
+  it.each(["/", "/#country-atlas", "/index.html"])("a report about the hub page %s", (path) => {
+    expect(isAccepted({ artifactId: "hub", pageUrl: `${HUB}${path}` })).toBe(true);
+  });
+
   it("a page URL with a file and a hash", () => {
     expect(isAccepted({ pageUrl: validPageUrl })).toBe(true);
   });
@@ -64,6 +68,16 @@ describe("createReportSchema rejects", () => {
     "https://ofekisr.github.io/country-atlas-old/",
   ])("page URL %s", (pageUrl) => {
     expect(isAccepted({ pageUrl })).toBe(false);
+  });
+});
+
+describe("createReportSchema ties the hub id to the hub page", () => {
+  it.each([
+    ["hub", `${HUB}/country-atlas/`],
+    ["hub", "https://evil.example/"],
+    ["country-atlas", `${HUB}/`],
+  ])("rejects %s with %s", (artifactId, pageUrl) => {
+    expect(isAccepted({ artifactId, pageUrl })).toBe(false);
   });
 });
 

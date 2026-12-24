@@ -3,6 +3,8 @@ import { z } from "zod";
 export const REPORT_TYPES = ["bug", "incorrect-data", "missing-data", "enhancement"] as const;
 export type ReportType = (typeof REPORT_TYPES)[number];
 
+export const HUB_ID = "hub";
+const HUB_PATHS = ["/", "/index.html"];
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MIN_DETAILS_LENGTH = 10;
 const MAX_DETAILS_LENGTH = 2000;
@@ -12,8 +14,8 @@ const MAX_PAGE_URL_LENGTH = 2000;
 const isPageOfArtifact = (pageUrl: string, artifactId: string, hubOrigin: string): boolean => {
   const parsed = URL.parse(pageUrl);
   if (!parsed) return false;
-  const isOnArtifactPath = parsed.origin === hubOrigin && parsed.pathname.startsWith(`/${artifactId}/`);
-  return isOnArtifactPath && parsed.href.length <= MAX_PAGE_URL_LENGTH;
+  const isOnPath = artifactId === HUB_ID ? HUB_PATHS.includes(parsed.pathname) : parsed.pathname.startsWith(`/${artifactId}/`);
+  return parsed.origin === hubOrigin && isOnPath && parsed.href.length <= MAX_PAGE_URL_LENGTH;
 };
 
 const normalizePageUrl = (pageUrl: string): string => URL.parse(pageUrl)?.href ?? pageUrl;

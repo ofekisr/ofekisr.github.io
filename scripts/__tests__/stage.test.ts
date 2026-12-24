@@ -9,7 +9,7 @@ import { makeRoot, validMeta, writeArtifactDir } from "./fixtures.ts";
 let root: string;
 
 async function writeHubFiles(): Promise<void> {
-  await writeFile(join(root, "index.html"), "<!doctype html>");
+  await writeFile(join(root, "index.html"), "<!doctype html><body></body>");
   await writeFile(join(root, ".nojekyll"), "");
   await writeFile(join(root, "package.json"), "{}");
   await mkdir(join(root, "assets"));
@@ -97,6 +97,14 @@ describe("stageSite", () => {
       expect(warnings).toHaveLength(1);
       expect(warnings[0]?.dir).toBe("bad");
       expect(warnings[0]?.reason).toContain("report form not added");
+    });
+
+    it("adds the form to the staged hub page", async () => {
+      await writeFile(join(root, "index.html"), PAGE);
+      const { siteDir, warnings } = await stageGood({ "index.html": PAGE });
+      expect(await readFile(join(siteDir, "index.html"), "utf8")).toContain('data-artifact-id="hub"');
+      expect(await readFile(join(root, "index.html"), "utf8")).toBe(PAGE);
+      expect(warnings).toEqual([]);
     });
 
     it("does not inject without config", async () => {
